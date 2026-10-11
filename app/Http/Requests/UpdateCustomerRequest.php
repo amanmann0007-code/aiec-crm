@@ -48,6 +48,10 @@ class UpdateCustomerRequest extends FormRequest
     {
         $customer = $this->route('customer');
         $customerId = $customer ? $customer->id : null;
+        $allowedStatuses = config('crm.customer_statuses', []);
+        if ($customer && !in_array($customer->status, $allowedStatuses, true)) {
+            $allowedStatuses[] = $customer->status;
+        }
         $isAgentSource = optional($this->user())->role === 'agent' || $this->input('source') === 'Agents';
         $assigneeRule = $isAgentSource ? 'nullable' : 'required_without:telecaller_id';
         $telecallerRule = $isAgentSource ? 'nullable' : 'required_without:assigned_counselor_id';
@@ -92,7 +96,7 @@ class UpdateCustomerRequest extends FormRequest
             'refusal_countries' => 'nullable|array',
             'refusal_countries.*' => 'string|max:255',
             'assigned_counselor_id' => ['nullable', $assigneeRule, 'exists:users,id'],
-            'status' => ['required', Rule::in(config('crm.customer_statuses', []))],
+            'status' => ['required', Rule::in($allowedStatuses)],
         ];
     }
 

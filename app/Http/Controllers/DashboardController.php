@@ -163,14 +163,13 @@ class DashboardController extends Controller
         $enrollmentTotal = (clone $enrollmentBaseQuery)->count();
         $enrollmentCount = (clone $enrollmentBaseQuery)
             ->where(function ($query) {
-                $query->where('status', 'in process')
+                $query->where('status', 'registered')
                     ->orWhereHas('processSteps', function ($processQuery) {
                         $processQuery->whereNotNull('completed_at')
                             ->where('step_key', '<>', 'dropout');
                     });
             })
-            ->where('status', '<>', 'plan drop')
-            ->where('status', '<>', 'not eligible')
+            ->whereNotIn('status', config('crm.statuses_no_follow_up', []))
             ->count();
 
         $enrollmentStats = [

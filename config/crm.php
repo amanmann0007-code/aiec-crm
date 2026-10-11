@@ -106,38 +106,34 @@ return [
     'statuses_requiring_follow_up' => [
         'interested',
         'wv again',
-        'pursuing ielts/pte',
+        'registered',
         'arranging docs',
-        'loan assessment',
-        'in process',
+        'arranging fees',
     ],
 
     'statuses_no_follow_up' => [
+        'dropped course',
+        // Keep retired terminal states quiet for existing records.
         'not eligible',
+        'jfi',
         'plan drop',
     ],
 
     'customer_statuses' => [
         'assigned',
         'interested',
-        'pursuing ielts/pte',
-        'loan assessment',
-        'in process',
-        'not eligible',
-        'plan drop',
+        'registered',
+        'arranging fees',
+        'dropped course',
         'will visit',
-        'jfi',
     ],
 
     'remark_statuses' => [
         'interested',
-        'pursuing ielts/pte',
-        'loan assessment',
-        'in process',
-        'not eligible',
-        'plan drop',
+        'registered',
+        'arranging fees',
+        'dropped course',
         'will visit',
-        'jfi',
     ],
 
     'visiting_client_statuses' => [

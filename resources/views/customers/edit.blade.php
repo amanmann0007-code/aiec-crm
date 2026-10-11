@@ -174,8 +174,11 @@
                     <div class="col-md-4">
                         <label class="form-label">Status *</label>
                         <select name="status" class="form-select" required>
+                            @if(!in_array(old('status', $customer->status), config('crm.customer_statuses', []), true))
+                                <option value="{{ old('status', $customer->status) }}" selected>{{ ucwords(old('status', $customer->status)) }} (legacy)</option>
+                            @endif
                             @foreach(config('crm.customer_statuses', []) as $status)
-                                <option value="{{ $status }}" {{ old('status', $customer->status) == $status ? 'selected' : '' }}>{{ $status }}</option>
+                                <option value="{{ $status }}" {{ old('status', $customer->status) == $status ? 'selected' : '' }}>{{ ucwords($status) }}</option>
                             @endforeach
                         </select>
                     </div>

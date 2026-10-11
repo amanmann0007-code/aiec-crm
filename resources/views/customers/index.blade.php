@@ -26,6 +26,9 @@
         $classes = [
             'assigned' => 'bg-primary',
             'interested' => 'bg-success',
+            'registered' => 'bg-info text-dark',
+            'arranging fees' => 'bg-warning text-dark',
+            'dropped course' => 'bg-dark',
             'pursuing ielts/pte' => 'bg-info text-dark',
             'loan assessment' => 'bg-info subtle-bg text-dark',
             'in process' => 'bg-warning text-dark',
@@ -50,7 +53,7 @@
         <select id="status-filter" name="status" class="form-select form-select-sm status-filter-select" onchange="this.form.submit()">
             <option value="">All statuses</option>
             @foreach($statusOptions as $status)
-                <option value="{{ $status }}" {{ ($statusFilter ?? '') === $status ? 'selected' : '' }}>{{ ucfirst($status) }}</option>
+                <option value="{{ $status }}" {{ ($statusFilter ?? '') === $status ? 'selected' : '' }}>{{ ucwords($status) }}</option>
             @endforeach
         </select>
         @endif
@@ -110,7 +113,7 @@
                             $followUpBadgeClass = 'bg-success';
                         }
                     }
-                    $strikeStatuses = ['plan drop', 'jfi', 'not eligible'];
+                    $strikeStatuses = ['dropped course', 'plan drop', 'jfi', 'not eligible'];
                     $shouldStrikeCustomer = in_array(strtolower((string) $c->status), $strikeStatuses, true)
                         || strtolower((string) optional($latestProcessStep)->step_label) === 'dropout';
                 @endphp
@@ -134,7 +137,7 @@
                             <span class="badge bg-light text-muted border process-status-tag">Not started</span>
                         @endif
                     </td>
-                    <td><span class="badge {{ $statusBadgeClass($c->status) }}">{{ $c->status }}</span></td>
+                    <td><span class="badge {{ $statusBadgeClass($c->status) }}">{{ ucwords($c->status) }}</span></td>
                     <td>
                         @if($nextFollowUpDate)
                             <span class="badge {{ $followUpBadgeClass }}">{{ $nextFollowUpDate->format('d M Y') }}</span>

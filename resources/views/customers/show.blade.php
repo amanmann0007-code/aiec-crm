@@ -98,7 +98,7 @@
                 <p><strong>Course Type:</strong> {{ $customer->visa_type ?? '—' }}</p>
                 <p><strong>Total Fees:</strong> {{ $customer->total_fees !== null ? number_format((float) $customer->total_fees, 2) : '—' }}</p>
                 <p><strong>Discount Code:</strong> {{ $customer->discount_code ?? '—' }}</p>
-                <p><strong>Status:</strong> <span class="badge bg-primary" id="customer-status-badge">{{ $customer->status }}</span></p>
+                <p><strong>Status:</strong> <span class="badge bg-primary" id="customer-status-badge">{{ ucwords($customer->status) }}</span></p>
                 @if(auth()->user()->role !== 'agent')
                 <p><strong>Counselor:</strong> {{ optional($customer->counselor)->name ?? '—' }}</p>
                 <p><strong>Telecaller:</strong> {{ optional($customer->telecaller)->name ?? '—' }}</p>
@@ -330,7 +330,7 @@
                                 {!! nl2br($msg) !!}
                             </div>
                             @if($remark->status_update)
-                                <div class="small mt-1"><span class="badge bg-info">Status: {{ $remark->status_update }}</span></div>
+                                <div class="small mt-1"><span class="badge bg-info">Status: {{ ucwords($remark->status_update) }}</span></div>
                             @endif
                         </div>
                     @empty
@@ -350,11 +350,7 @@
                             <select name="status_update" id="status_update" class="form-select remark-field-input" required>
                                 <option value="">—</option>
                                 @php
-                                    $remarkStatusOptions = collect(config('crm.remark_statuses', []))
-                                        ->push('loan assessment')
-                                        ->filter()
-                                        ->unique()
-                                        ->values();
+                                    $remarkStatusOptions = config('crm.remark_statuses', []);
                                 @endphp
                                 @foreach($remarkStatusOptions as $st)
                                     <option value="{{ $st }}" {{ old('status_update') == $st ? 'selected' : '' }}>{{ ucwords($st) }}</option>
@@ -972,10 +968,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (data.customer_status) {
                         const statusBadge = document.getElementById('customer-status-badge');
                         if (statusBadge) {
-                            statusBadge.textContent = data.customer_status;
+                            statusBadge.textContent = data.customer_status.replace(/\b\w/g, character => character.toUpperCase());
                         }
-                        if (statusSelect && data.customer_status === 'plan drop') {
-                            statusSelect.value = 'plan drop';
+                        if (statusSelect && data.customer_status === 'dropped course') {
+                            statusSelect.value = 'dropped course';
                             updateFollowUpRequirement();
                         }
                     }

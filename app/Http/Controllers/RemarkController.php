@@ -16,12 +16,7 @@ class RemarkController extends Controller
 {
     public function store(Request $request, Customer $customer)
     {
-        $remarkStatusOptions = collect(config('crm.remark_statuses', []))
-            ->push('loan assessment')
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
+        $remarkStatusOptions = config('crm.remark_statuses', []);
 
         $validated = $request->validate([
             'message' => 'required|string',
@@ -55,7 +50,7 @@ class RemarkController extends Controller
         if (!empty($validated['status_update'])) {
             $customer->status = $validated['status_update'];
             $customer->save();
-            if (in_array($validated['status_update'], ['plan drop', 'not eligible'], true)) {
+            if ($validated['status_update'] === 'dropped course') {
                 ProcessTimelineService::completeDropout($customer, $request->user()->id);
             }
         }

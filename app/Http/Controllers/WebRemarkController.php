@@ -90,7 +90,7 @@ class WebRemarkController extends Controller
 
         if (!empty($validated['status_update'])) {
             $customer->update(['status' => $validated['status_update']]);
-            if (in_array($validated['status_update'], ['plan drop', 'not eligible'], true)) {
+            if ($validated['status_update'] === 'dropped course') {
                 ProcessTimelineService::completeDropout($customer, Auth::id());
             }
         }
@@ -125,12 +125,7 @@ class WebRemarkController extends Controller
 
     private function remarkStatusOptions(): array
     {
-        return collect(config('crm.remark_statuses', []))
-            ->push('loan assessment')
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
+        return config('crm.remark_statuses', []);
     }
 
     private function googleChatRemarkMessage(string $actorName, Customer $customer, string $message, ?string $status): string

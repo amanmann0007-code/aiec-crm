@@ -11,6 +11,9 @@
         $classes = [
             'assigned' => 'bg-primary',
             'interested' => 'bg-success',
+            'registered' => 'bg-info text-dark',
+            'arranging fees' => 'bg-warning text-dark',
+            'dropped course' => 'bg-dark',
             'pursuing ielts/pte' => 'bg-info text-dark',
             'loan assessment' => 'bg-info subtle-bg text-dark',
             'in process' => 'bg-warning text-dark',
@@ -164,7 +167,7 @@
                 <div>
                     <div class="text-muted small">Enrolled {{ ucfirst($enrollmentStats['label']) }}</div>
                     <div class="fs-3 fw-bold text-success">{{ $enrollmentStats['enrolled'] }}</div>
-                    <div class="text-muted small">In process or process started</div>
+                    <div class="text-muted small">Registered or process started</div>
                 </div>
                 <div class="dashboard-stat-emoji" aria-hidden="true">%</div>
             </div>
@@ -353,7 +356,7 @@
             @forelse($recentCustomers as $c)
                 @php
                     $latestProcessStep = $c->processSteps->first();
-                    $strikeStatuses = ['plan drop', 'jfi', 'not eligible'];
+                    $strikeStatuses = ['dropped course', 'plan drop', 'jfi', 'not eligible'];
                     $shouldStrikeCustomer = in_array(strtolower((string) $c->status), $strikeStatuses, true)
                         || strtolower((string) optional($latestProcessStep)->step_label) === 'dropout';
                 @endphp
@@ -377,7 +380,7 @@
                     </td>
                     <td>
                         <a href="{{ route('customers.index', ['status' => $c->status]) }}" class="badge {{ $statusBadgeClass($c->status) }} text-decoration-none">
-                            {{ $c->status }}
+                            {{ ucwords($c->status) }}
                         </a>
                     </td>
                     <td>{{ optional($c->counselor)->name ?? '--' }}</td>

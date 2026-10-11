@@ -62,7 +62,7 @@ class CustomerProcessStepController extends Controller
         ]);
 
         if ($step['key'] === ProcessTimelineService::DROPOUT_KEY) {
-            $customer->update(['status' => 'plan drop']);
+            $customer->update(['status' => 'dropped course']);
             $customer->followUps()
                 ->where('status', 'pending')
                 ->update(['status' => 'done']);
