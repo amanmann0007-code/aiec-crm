@@ -30,6 +30,8 @@ class Customer extends Model
         'visa_type',
         'intake_month',
         'intake_year',
+        'course_start_date',
+        'course_end_date',
         'country',
         'source',
         'reference_name',
@@ -63,6 +65,8 @@ class Customer extends Model
 
     protected $casts = [
         'visit_date' => 'date',
+        'course_start_date' => 'date',
+        'course_end_date' => 'date',
         'special_remark_at' => 'datetime',
         'actual_cost' => 'decimal:2',
         'b2b_cost' => 'decimal:2',

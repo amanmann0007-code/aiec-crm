@@ -221,51 +221,40 @@
         @endif
 
         <div class="card shadow-sm mt-3">
-            <div class="card-header">Intake</div>
+            <div class="card-header">Course Dates</div>
             <div class="card-body">
                 @php
-                    $intakeMonths = [
-                        1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr',
-                        5 => 'May', 6 => 'Jun', 7 => 'Jul', 8 => 'Aug',
-                        9 => 'Sep', 10 => 'Oct', 11 => 'Nov', 12 => 'Dec',
-                    ];
-                    $currentIntake = $customer->intake_month && $customer->intake_year
-                        ? ($intakeMonths[$customer->intake_month] ?? $customer->intake_month) . ' ' . $customer->intake_year
-                        : null;
+                    $courseDurationIndex = array_search($customer->country, config('crm.durations', []), true);
+                    $courseDurationMonths = $courseDurationIndex === false ? null : $courseDurationIndex + 1;
                 @endphp
-
-                @if($currentIntake)
+                <div class="small text-muted mb-3">Course duration: {{ $customer->duration_label ?: 'Not set' }}</div>
+                @if($customer->course_start_date || $customer->course_end_date)
                     <div class="mb-3">
-                        <span class="badge bg-primary fs-6">{{ $currentIntake }}</span>
+                        <span class="badge bg-primary fs-6">
+                            {{ optional($customer->course_start_date)->format('d M Y') ?: 'Start date not set' }}
+                            – {{ optional($customer->course_end_date)->format('d M Y') ?: 'End date not set' }}
+                        </span>
                     </div>
                 @else
-                    <div class="text-muted small mb-3">No intake set.</div>
+                    <div class="text-muted small mb-3">No course dates set.</div>
                 @endif
 
-                @if($canManageIntake)
-                    <form method="POST" action="{{ route('customers.intake.update', $customer) }}" class="intake-form">
+                @if($canManageCourseDates)
+                    <form method="POST" action="{{ route('customers.course-dates.update', $customer) }}" class="intake-form">
                         @csrf
+                        <input type="hidden" id="course-duration-months" value="{{ $courseDurationMonths ?: '' }}">
                         <div class="intake-field">
-                            <label for="intake_month" class="form-label small">Month</label>
-                            <select name="intake_month" id="intake_month" class="form-select form-select-sm @error('intake_month') is-invalid @enderror" required>
-                                <option value="">Select</option>
-                                @foreach($intakeMonths as $monthNumber => $monthLabel)
-                                    <option value="{{ $monthNumber }}" {{ (string) old('intake_month', $customer->intake_month) === (string) $monthNumber ? 'selected' : '' }}>{{ $monthLabel }}</option>
-                                @endforeach
-                            </select>
-                            @error('intake_month')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            <label for="course_start_date" class="form-label small">Course start date</label>
+                            <input type="date" name="course_start_date" id="course_start_date"
+                                   class="form-control form-control-sm @error('course_start_date') is-invalid @enderror"
+                                   value="{{ old('course_start_date', optional($customer->course_start_date)->format('Y-m-d')) }}">
+                            @error('course_start_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                         <div class="intake-field">
-                            <label for="intake_year" class="form-label small">Year</label>
-                            <input type="number"
-                                   name="intake_year"
-                                   id="intake_year"
-                                   class="form-control form-control-sm @error('intake_year') is-invalid @enderror"
-                                   min="{{ now()->year }}"
-                                   max="{{ now()->year + 20 }}"
-                                   value="{{ old('intake_year', $customer->intake_year ?: now()->year) }}"
-                                   required>
-                            @error('intake_year')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            <label for="course_end_date" class="form-label small">Course end date</label>
+                            <input type="date" id="course_end_date" class="form-control form-control-sm"
+                                   value="{{ optional($customer->course_end_date)->format('Y-m-d') }}" readonly>
+                            <small class="form-text text-muted">Calculated from the start date and course duration.</small>
                         </div>
                         <div class="intake-action">
                             <label class="form-label small intake-action-label">Save</label>
@@ -318,44 +307,6 @@
     </div>
 
     <div class="col-lg-8">
-        @if($canViewSpecialRemark)
-            <div class="card shadow-sm mb-3 special-remark-card">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span>Special Remark</span>
-                    <span class="small text-muted">Counselor only entry</span>
-                </div>
-                <div class="card-body">
-                    @if($customer->special_remark)
-                        <div class="special-remark-box">
-                            {!! nl2br(e($customer->special_remark)) !!}
-                        </div>
-                        <div class="small text-muted mt-2">
-                            Added by {{ optional($customer->specialRemarkAuthor)->name ?? 'Unknown' }}
-                            @if($customer->special_remark_at)
-                                &middot; {{ $customer->special_remark_at->format('d M Y h:i A') }}
-                            @endif
-                        </div>
-                    @elseif($canAddSpecialRemark)
-                        <form method="POST" action="{{ route('customers.special-remark.store', $customer) }}">
-                            @csrf
-                            <div class="mb-2">
-                                <textarea name="special_remark"
-                                          class="form-control @error('special_remark') is-invalid @enderror"
-                                          rows="3"
-                                          maxlength="5000"
-                                          placeholder="Enter special remark..."
-                                          required>{{ old('special_remark') }}</textarea>
-                                @error('special_remark')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            </div>
-                            <button type="submit" class="btn btn-sm btn-primary">Save Special Remark</button>
-                        </form>
-                    @else
-                        <div class="text-muted small">No special remark entered.</div>
-                    @endif
-                </div>
-            </div>
-        @endif
-
         <div class="card shadow-sm mb-3 remarks-card">
             <div class="card-header">Remarks (Chat)</div>
             <div class="card-body">
@@ -439,24 +390,6 @@
                         <button type="submit" class="btn btn-sm btn-warning">Set reminder</button>
                     </form>
                 </div>
-            </div>
-        </div>
-
-        <div class="card shadow-sm mb-3">
-            <div class="card-header">Filing by</div>
-            <div class="card-body">
-                <form method="POST" action="{{ route('customers.filing-by.update', $customer) }}">
-                    @csrf
-                    <div class="mb-2">
-                        <textarea name="filing_by"
-                                  class="form-control @error('filing_by') is-invalid @enderror"
-                                  rows="3"
-                                  maxlength="5000"
-                                  placeholder="Enter filing by details...">{{ old('filing_by', $customer->filing_by) }}</textarea>
-                        @error('filing_by')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                    </div>
-                    <button type="submit" class="btn btn-sm btn-primary">Save Filing by</button>
-                </form>
             </div>
         </div>
 
@@ -616,17 +549,6 @@
 .remark-field-input {
     height: 38px;
     min-height: 38px;
-}
-.special-remark-card .card-header {
-    background: #fff8e6;
-}
-.special-remark-box {
-    border-left: 4px solid #f59f00;
-    border-radius: 6px;
-    background: #fffdf5;
-    color: #1f2937;
-    padding: .85rem 1rem;
-    white-space: normal;
 }
 .remark-col .field-hint {
     display: block;
@@ -917,14 +839,12 @@ document.addEventListener('DOMContentLoaded', function () {
     const statusSelect = document.getElementById('status_update');
     const followUpInput = document.getElementById('follow_up_date');
     const followUpHint = document.getElementById('follow-up-hint');
-    const intakeForm = document.querySelector('.intake-form');
-    const intakeMonth = document.getElementById('intake_month');
-    const intakeYear = document.getElementById('intake_year');
+    const courseStartDate = document.getElementById('course_start_date');
+    const courseEndDate = document.getElementById('course_end_date');
+    const courseDurationMonths = Number(document.getElementById('course-duration-months')?.value || 0);
     const requiresFollowUp = @json(config('crm.statuses_requiring_follow_up'));
     const noFollowUp = @json(config('crm.statuses_no_follow_up'));
     const tomorrowDefault = '{{ now()->addDay()->format('Y-m-d') }}';
-    const currentMonth = {{ now()->month }};
-    const currentYear = {{ now()->year }};
     const reminderButton = document.getElementById('show-reminder-options');
     const reminderOptions = document.getElementById('reminder-options');
 
@@ -965,14 +885,30 @@ document.addEventListener('DOMContentLoaded', function () {
     statusSelect?.addEventListener('change', updateFollowUpRequirement);
     updateFollowUpRequirement();
 
-    intakeForm?.addEventListener('submit', function (event) {
-        const month = Number(intakeMonth?.value || 0);
-        const year = Number(intakeYear?.value || 0);
-        if (year < currentYear || (year === currentYear && month < currentMonth)) {
-            event.preventDefault();
-            alert('Intake cannot be earlier than the current month.');
+    function updateCourseEndDate() {
+        if (!courseStartDate || !courseEndDate) return;
+        if (!courseStartDate.value || !courseDurationMonths) {
+            courseEndDate.value = '';
+            return;
         }
-    });
+
+        const [year, month, day] = courseStartDate.value.split('-').map(Number);
+        const targetMonth = month - 1 + courseDurationMonths;
+        const targetYear = year + Math.floor(targetMonth / 12);
+        const normalizedMonth = targetMonth % 12;
+        const targetDay = Math.min(day, new Date(targetYear, normalizedMonth + 1, 0).getDate());
+        const endDate = new Date(targetYear, normalizedMonth, targetDay);
+        endDate.setDate(endDate.getDate() - 1);
+        courseEndDate.value = [
+            endDate.getFullYear(),
+            String(endDate.getMonth() + 1).padStart(2, '0'),
+            String(endDate.getDate()).padStart(2, '0')
+        ].join('-');
+    }
+
+    courseStartDate?.addEventListener('input', updateCourseEndDate);
+    courseStartDate?.addEventListener('change', updateCourseEndDate);
+    updateCourseEndDate();
 
     function refreshTimelineProgress(tile) {
         const timeline = tile.closest('.process-timeline-progress');

@@ -1,10 +1,10 @@
 <?php
 
 return [
-    'name' => 'Maan MSEI',
-    'crm_name' => 'MMSEI CRM',
-    'tagline' => 'Customer Relationship Management',
-    'subtitle' => 'INSTITUTIONAL CRM',
+    'name' => 'Maan Multi Skill Education Institute',
+    'crm_name' => 'Maan MSEI CRM',
+    'tagline' => 'Skills today. A brighter tomorrow.',
+    'subtitle' => '+91 83603 45633',
     'logo_path' => 'images/Logo.png',
     'icon_path' => 'images/Logo.png',
     'address_lines' => [
@@ -13,6 +13,6 @@ return [
         '',
     ],
     'phone' => '',
-    'email' => '',
+    'email' => 'info@maanmsei.com',
     'website' => 'https://maanmsei.com',
 ];

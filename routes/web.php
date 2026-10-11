@@ -92,18 +92,13 @@ Route::middleware('auth')->group(function () {
         ->name('customers.collaborations.store')
         ->middleware('role:agent');
 
-    Route::post('/customers/{customer}/special-remark', [WebCustomerController::class, 'storeSpecialRemark'])
-        ->name('customers.special-remark.store')
-        ->middleware('role:counselor');
     Route::post('/customers/{customer}/remarks', [WebRemarkController::class, 'store'])->name('customers.remarks.store');
     Route::post('/customers/{customer}/reminders', [WebRemarkController::class, 'storeReminder'])->name('customers.reminders.store');
     Route::post('/customers/{customer}/fees', [WebCustomerFeeController::class, 'store'])->name('customers.fees.store');
     Route::get('/customers/{customer}/fees/receipt', [WebCustomerFeeController::class, 'receipt'])->name('customers.fees.receipt');
-    Route::post('/customers/{customer}/intake', [WebCustomerController::class, 'updateIntake'])
-        ->name('customers.intake.update')
+    Route::post('/customers/{customer}/course-dates', [WebCustomerController::class, 'updateCourseDates'])
+        ->name('customers.course-dates.update')
         ->middleware('role:admin,counselor,director,agent');
-    Route::post('/customers/{customer}/filing-by', [WebCustomerController::class, 'updateFilingBy'])
-        ->name('customers.filing-by.update');
     Route::post('/customers/{customer}/agent-commercial', [WebCustomerController::class, 'updateAgentCommercial'])
         ->name('customers.agent-commercial.update')
         ->middleware('role:admin,director,agent');

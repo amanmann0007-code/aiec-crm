@@ -367,6 +367,11 @@ class WebCustomerController extends Controller
             $previousDiscountCode = $customer->discount_code;
 
             $customer->update($customerFields);
+            $customer->course_end_date = $this->calculateCourseEndDate(
+                optional($customer->course_start_date)->format('Y-m-d'),
+                $customer->country
+            );
+            $customer->save();
             $this->syncDiscountCode($customer, $previousDiscountCode, $customerFields['discount_code'] ?? null);
 
             $customer->refusals()->delete();
@@ -400,35 +405,39 @@ class WebCustomerController extends Controller
         return redirect()->route('customers.show', $customer)->with('success', 'Customer updated successfully.');
     }
 
-    public function updateIntake(Request $request, Customer $customer)
+    public function updateCourseDates(Request $request, Customer $customer)
     {
-        $this->authorizeIntake($customer);
+        $this->authorizeCourseDates($customer);
 
         $validated = $request->validate([
-            'intake_month' => ['required', 'integer', 'between:1,12'],
-            'intake_year' => ['required', 'integer', 'between:' . now()->year . ',' . (now()->year + 20)],
+            'course_start_date' => ['nullable', 'date_format:Y-m-d'],
         ]);
 
-        $selected = Carbon::create((int) $validated['intake_year'], (int) $validated['intake_month'], 1)->startOfMonth();
-        $current = now()->startOfMonth();
+        $startDate = $validated['course_start_date'] ?? null;
+        $endDate = null;
+        if ($startDate !== null) {
+            if (array_search($customer->country, config('crm.durations', []), true) === false) {
+                return back()
+                    ->withErrors(['course_start_date' => 'Set a valid course duration before entering course dates.'])
+                    ->withInput();
+            }
 
-        if ($selected->lt($current)) {
-            return back()->withErrors(['intake_month' => 'Intake cannot be earlier than the current month.'])->withInput();
+            $endDate = $this->calculateCourseEndDate($startDate, $customer->country);
         }
 
         $customer->update([
-            'intake_month' => (int) $validated['intake_month'],
-            'intake_year' => (int) $validated['intake_year'],
+            'course_start_date' => $startDate,
+            'course_end_date' => $endDate,
         ]);
 
         ActivityLogger::log(
             Auth::id(),
-            'UPDATE_INTAKE',
-            'Updated intake for ' . $customer->activitySummary() . ' to ' . $selected->format('M Y'),
+            'UPDATE_COURSE_DATES',
+            'Updated course dates for ' . $customer->activitySummary() . ' to ' . ($startDate ? Carbon::parse($startDate)->format('d M Y') . ' – ' . Carbon::parse($endDate)->format('d M Y') : 'not set'),
             $customer->id
         );
 
-        return redirect()->route('customers.show', $customer)->with('success', 'Intake updated.');
+        return redirect()->route('customers.show', $customer)->with('success', 'Course dates updated.');
     }
 
     public function updateAgentCommercial(Request $request, Customer $customer)
@@ -492,65 +501,6 @@ class WebCustomerController extends Controller
         );
     }
 
-    public function updateFilingBy(Request $request, Customer $customer)
-    {
-        $this->authorizeCustomer($customer);
-
-        $validated = $request->validate([
-            'filing_by' => ['nullable', 'string', 'max:5000'],
-        ]);
-
-        $customer->update([
-            'filing_by' => trim((string) ($validated['filing_by'] ?? '')) ?: null,
-        ]);
-
-        ActivityLogger::log(
-            Auth::id(),
-            'UPDATE_FILING_BY',
-            'Updated filing by for ' . $customer->activitySummary(),
-            $customer->id
-        );
-
-        return redirect()->route('customers.show', $customer)->with('success', 'Filing by updated.');
-    }
-
-    public function storeSpecialRemark(Request $request, Customer $customer)
-    {
-        $this->authorizeSpecialRemarkEntry($customer);
-
-        if (trim((string) $customer->special_remark) !== '') {
-            return back()
-                ->withErrors(['special_remark' => 'Special remark has already been entered for this customer.'])
-                ->withInput();
-        }
-
-        $validated = $request->validate([
-            'special_remark' => ['required', 'string', 'max:5000'],
-        ]);
-
-        $specialRemark = trim($validated['special_remark']);
-        if ($specialRemark === '') {
-            return back()
-                ->withErrors(['special_remark' => 'Special remark is required.'])
-                ->withInput();
-        }
-
-        $customer->update([
-            'special_remark' => $specialRemark,
-            'special_remark_by' => Auth::id(),
-            'special_remark_at' => now(),
-        ]);
-
-        ActivityLogger::log(
-            Auth::id(),
-            'SPECIAL_REMARK',
-            'Added special remark for ' . $customer->activitySummary(),
-            $customer->id
-        );
-
-        return redirect()->route('customers.show', $customer)->with('success', 'Special remark saved.');
-    }
-
     public function show(Customer $customer)
     {
         $this->authorizeCustomer($customer);
@@ -571,7 +521,6 @@ class WebCustomerController extends Controller
             },
             'fees.user',
             'discountCodeRecord',
-            'specialRemarkAuthor',
             'documents.uploader',
             'followUps',
             'processSteps.completedBy',
@@ -592,13 +541,9 @@ class WebCustomerController extends Controller
         $canCompleteProcessTimeline = in_array(Auth::user()->role, ['admin', 'director', 'counselor'], true) || $isAssignedAgent;
         $canReopenProcessTimeline = in_array(Auth::user()->role, ['admin', 'director'], true) || $isAssignedAgent;
         $canAddFees = Auth::user()->role !== 'telecaller';
-        $canManageIntake = in_array(Auth::user()->role, ['admin', 'director'], true)
+        $canManageCourseDates = in_array(Auth::user()->role, ['admin', 'director'], true)
             || (Auth::user()->role === 'counselor' && $customer->assigned_counselor_id === Auth::id())
             || (Auth::user()->role === 'agent' && $this->agentHasAccess($customer));
-        $canViewSpecialRemark = in_array(Auth::user()->role, ['admin', 'director', 'counselor'], true);
-        $canAddSpecialRemark = Auth::user()->role === 'counselor'
-            && $customer->assigned_counselor_id === Auth::id()
-            && trim((string) $customer->special_remark) === '';
         $canViewAgentCommercial = in_array(Auth::user()->role, ['admin', 'director'], true)
             || (Auth::user()->role === 'agent' && $this->agentHasAccess($customer));
         $canManageAgentCommercial = in_array(Auth::user()->role, ['admin', 'director'], true) || $isAssignedAgent;
@@ -625,9 +570,7 @@ class WebCustomerController extends Controller
             'canReopenProcessTimeline',
             'isAssignedAgent',
             'canAddFees',
-            'canManageIntake',
-            'canViewSpecialRemark',
-            'canAddSpecialRemark',
+            'canManageCourseDates',
             'canViewAgentCommercial',
             'canManageAgentCommercial',
             'canManageCollaboration',
@@ -873,6 +816,23 @@ class WebCustomerController extends Controller
         ]);
     }
 
+    private function calculateCourseEndDate(?string $startDate, ?string $duration): ?string
+    {
+        if (!$startDate) {
+            return null;
+        }
+
+        $durationIndex = array_search($duration, config('crm.durations', []), true);
+        if ($durationIndex === false) {
+            return null;
+        }
+
+        return Carbon::createFromFormat('Y-m-d', $startDate)
+            ->addMonthsNoOverflow($durationIndex + 1)
+            ->subDay()
+            ->toDateString();
+    }
+
     private function customerChangeSnapshot(Customer $customer, array $refusalCountries): array
     {
         return [
@@ -890,6 +850,8 @@ class WebCustomerController extends Controller
             'score' => $customer->score,
             'visa_type' => $customer->visa_type,
             'country' => $customer->duration_label,
+            'course_start_date' => optional($customer->course_start_date)->format('d M Y'),
+            'course_end_date' => optional($customer->course_end_date)->format('d M Y'),
             'source' => $customer->source,
             'reference_name' => $customer->reference_name,
             'telecaller_id' => $this->userLabel($customer->telecaller_id),
@@ -926,6 +888,8 @@ class WebCustomerController extends Controller
             'score' => 'Score',
             'visa_type' => 'Course type',
             'country' => 'Duration',
+            'course_start_date' => 'Course start date',
+            'course_end_date' => 'Course end date',
             'source' => 'Source',
             'reference_name' => 'Reference name',
             'telecaller_id' => 'Telecaller',
@@ -1042,7 +1006,7 @@ class WebCustomerController extends Controller
         abort(403);
     }
 
-    private function authorizeIntake(Customer $customer): void
+    private function authorizeCourseDates(Customer $customer): void
     {
         $user = Auth::user();
 
@@ -1055,6 +1019,10 @@ class WebCustomerController extends Controller
         }
 
         if ($user->role === 'counselor' && $customer->assigned_counselor_id === $user->id) {
+            return;
+        }
+
+        if ($user->role === 'agent' && $this->agentHasAccess($customer)) {
             return;
         }
 
@@ -1071,25 +1039,6 @@ class WebCustomerController extends Controller
 
         return (int) $customer->agent_id === (int) $user->id
             || $customer->collaborators()->whereKey($user->id)->exists();
-    }
-
-    private function authorizeSpecialRemarkEntry(Customer $customer): void
-    {
-        $user = Auth::user();
-
-        if (!$user) {
-            abort(403);
-        }
-
-        if ($user->role === 'counselor' && $customer->assigned_counselor_id === $user->id) {
-            return;
-        }
-
-        if ($user->role === 'agent' && $this->agentHasAccess($customer)) {
-            return;
-        }
-
-        abort(403);
     }
 
     private function notifyAdminsAboutNewCustomer(Customer $customer, User $creator): void
