@@ -37,7 +37,7 @@
         <table class="table mb-0">
             <thead>
                 <tr>
-                    <th>Name</th><th>PID</th><th>Phone</th><th>Source</th><th>Process</th><th>Status</th><th>Follow-up</th><th>Last remark</th><th></th>
+                    <th>Name</th><th>PID</th><th>Phone</th><th>Source</th><th>Status</th><th>Follow-up</th><th>Last remark</th><th></th>
                 </tr>
             </thead>
             <tbody>
@@ -45,7 +45,6 @@
                 @php
                     $c = $row['customer'];
                     $f = $row['follow_up'];
-                    $latestProcessStep = $c ? $c->processSteps->first() : null;
                     $followDate = $f->follow_up_date ? \Carbon\Carbon::parse($f->follow_up_date)->format('d M Y') : '--';
                 @endphp
                 <tr>
@@ -59,13 +58,6 @@
                             {{ $c->source ?: '--' }}
                         @endif
                     </td>
-                    <td>
-                        @if($latestProcessStep)
-                            <span class="badge bg-success process-status-tag">{{ $latestProcessStep->step_label }}</span>
-                        @else
-                            <span class="badge bg-light text-muted border process-status-tag">Not started</span>
-                        @endif
-                    </td>
                     <td><span class="badge {{ $statusBadgeClass($c->status) }}">{{ ucwords($c->status) }}</span></td>
                     <td>{{ $followDate }}</td>
                     <td class="small text-muted">{{ Str::limit($row['last_remark'] ?? '--', 60) }}</td>
@@ -74,7 +66,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="9" class="text-muted text-center py-3">None</td></tr>
+                <tr><td colspan="8" class="text-muted text-center py-3">None</td></tr>
             @endforelse
             </tbody>
         </table>
@@ -85,13 +77,6 @@
 
 @push('styles')
 <style>
-    .process-status-tag {
-        max-width: 180px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        vertical-align: middle;
-    }
     .status-badge-will-visit {
         background: #7c3aed;
         color: #fff;

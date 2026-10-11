@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\FollowUpService;
 use App\Services\GoogleChatNotifier;
-use App\Services\ProcessTimelineService;
 use App\Services\RemarkTagService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -90,9 +89,6 @@ class WebRemarkController extends Controller
 
         if (!empty($validated['status_update'])) {
             $customer->update(['status' => $validated['status_update']]);
-            if ($validated['status_update'] === 'dropped course') {
-                ProcessTimelineService::completeDropout($customer, Auth::id());
-            }
         }
 
         if (!empty($validated['follow_up_date'])) {

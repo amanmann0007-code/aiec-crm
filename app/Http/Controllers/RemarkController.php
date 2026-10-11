@@ -7,7 +7,6 @@ use App\Models\Remark;
 use App\Services\ActivityLogger;
 use App\Services\FollowUpService;
 use App\Services\GoogleChatNotifier;
-use App\Services\ProcessTimelineService;
 use App\Services\RemarkTagService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -50,9 +49,6 @@ class RemarkController extends Controller
         if (!empty($validated['status_update'])) {
             $customer->status = $validated['status_update'];
             $customer->save();
-            if ($validated['status_update'] === 'dropped course') {
-                ProcessTimelineService::completeDropout($customer, $request->user()->id);
-            }
         }
 
         if (!empty($validated['follow_up_date'])) {

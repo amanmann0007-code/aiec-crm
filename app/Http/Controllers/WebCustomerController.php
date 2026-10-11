@@ -9,14 +9,12 @@ use App\Mail\WelcomeMail;
 use App\Models\Customer;
 use App\Models\CustomerEntry;
 use App\Models\DiscountCode;
-use App\Models\CustomerProcessStep;
 use App\Models\CustomerRefusal;
 use App\Models\Notification;
 use App\Models\Qualification;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\PidGenerator;
-use App\Services\ProcessTimelineService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -36,24 +34,16 @@ class WebCustomerController extends Controller
             $query->where('status', $statusFilter);
         }
 
-        $processStageFilter = trim((string) $request->query('process_stage', ''));
-        if ($processStageFilter !== '') {
-            $this->applyProcessStageFilter($query, $processStageFilter);
-        }
-
         [$sortColumn, $sortDirection] = $this->customerSort($request);
         $this->applyCustomerSort($query, $sortColumn, $sortDirection);
 
         $customers = $query->paginate(15)->appends($request->query());
         $statusOptions = config('crm.customer_statuses', []);
-        $processStageOptions = collect();
 
         return view('customers.index', [
             'customers' => $customers,
             'statusFilter' => $statusFilter,
             'statusOptions' => $statusOptions,
-            'processStageFilter' => $processStageFilter,
-            'processStageOptions' => $processStageOptions,
             'sortColumn' => $sortColumn,
             'sortDirection' => $sortDirection,
             'pageTitle' => Auth::user()->role === 'telecaller'
@@ -61,7 +51,6 @@ class WebCustomerController extends Controller
                 : (Auth::user()->role === 'agent' ? 'My Cases' : 'Customers'),
             'simplePagination' => Auth::user()->role === 'agent',
             'showStatusFilter' => true,
-            'showProcessFilter' => false,
             'emptyMessage' => 'No customers found.',
         ]);
     }
@@ -84,13 +73,10 @@ class WebCustomerController extends Controller
             'customers' => $customers,
             'statusFilter' => 'assigned',
             'statusOptions' => config('crm.customer_statuses', []),
-            'processStageFilter' => '',
-            'processStageOptions' => $this->processStageOptions(),
             'sortColumn' => $sortColumn,
             'sortDirection' => $sortDirection,
             'pageTitle' => 'New Cases',
             'showStatusFilter' => false,
-            'showProcessFilter' => false,
             'emptyMessage' => 'No new cases found.',
         ]);
     }
@@ -523,7 +509,6 @@ class WebCustomerController extends Controller
             'discountCodeRecord',
             'documents.uploader',
             'followUps',
-            'processSteps.completedBy',
         ];
 
         if (Auth::user()->role === 'admin') {
@@ -534,12 +519,7 @@ class WebCustomerController extends Controller
         $customer->load($relations);
 
         $activityLogs = Auth::user()->role === 'admin' ? $customer->activityLogs : collect();
-        $processTimeline = $this->timelineSteps($customer->visa_type);
-        $completedProcessSteps = $customer->processSteps->keyBy('step_key');
         $isAssignedAgent = Auth::user()->role === 'agent' && $this->agentHasAccess($customer);
-        $canViewProcessTimeline = in_array(Auth::user()->role, ['admin', 'director', 'receptionist', 'counselor'], true) || $isAssignedAgent;
-        $canCompleteProcessTimeline = in_array(Auth::user()->role, ['admin', 'director', 'counselor'], true) || $isAssignedAgent;
-        $canReopenProcessTimeline = in_array(Auth::user()->role, ['admin', 'director'], true) || $isAssignedAgent;
         $canAddFees = Auth::user()->role !== 'telecaller';
         $canManageCourseDates = in_array(Auth::user()->role, ['admin', 'director'], true)
             || (Auth::user()->role === 'counselor' && $customer->assigned_counselor_id === Auth::id())
@@ -563,11 +543,6 @@ class WebCustomerController extends Controller
         return view('customers.show', compact(
             'customer',
             'activityLogs',
-            'processTimeline',
-            'completedProcessSteps',
-            'canViewProcessTimeline',
-            'canCompleteProcessTimeline',
-            'canReopenProcessTimeline',
             'isAssignedAgent',
             'canAddFees',
             'canManageCourseDates',
@@ -576,11 +551,6 @@ class WebCustomerController extends Controller
             'canManageCollaboration',
             'collaborationAgents'
         ));
-    }
-
-    private function timelineSteps(?string $visaType): array
-    {
-        return ProcessTimelineService::stepsForVisaType($visaType);
     }
 
     private function authorizeAgentCommercialAccess(Customer $customer): void
@@ -600,11 +570,6 @@ class WebCustomerController extends Controller
             'counselor',
             'agent',
             'nextFollowUp',
-            'processSteps' => function ($processQuery) {
-                $processQuery->whereNotNull('completed_at')
-                    ->orderByDesc('step_order')
-                    ->orderByDesc('completed_at');
-            },
         ])->latest('id');
 
         if ($user->role === 'counselor') {
@@ -637,7 +602,7 @@ class WebCustomerController extends Controller
 
     private function customerSort(Request $request): array
     {
-        $allowedColumns = ['pid', 'name', 'phone', 'country', 'visa_type', 'source', 'process', 'status', 'follow_up', 'counselor'];
+        $allowedColumns = ['pid', 'name', 'phone', 'country', 'visa_type', 'source', 'status', 'follow_up', 'counselor'];
         $sortColumn = $request->query('sort', 'latest');
         $sortDirection = strtolower((string) $request->query('direction', 'desc'));
 
@@ -658,22 +623,6 @@ class WebCustomerController extends Controller
 
         if ($sortColumn === 'latest') {
             $query->latest('customers.id');
-            return;
-        }
-
-        if ($sortColumn === 'process') {
-            $latestProcessLabelSql = "(
-                SELECT cps_latest.step_label
-                FROM customer_process_steps as cps_latest
-                WHERE cps_latest.customer_id = customers.id
-                    AND cps_latest.completed_at IS NOT NULL
-                ORDER BY cps_latest.step_order DESC, cps_latest.completed_at DESC, cps_latest.id DESC
-                LIMIT 1
-            )";
-
-            $query->orderByRaw("COALESCE({$latestProcessLabelSql}, 'Not started') {$sortDirection}")
-                ->orderBy('customers.id', 'desc');
-
             return;
         }
 
@@ -716,55 +665,6 @@ class WebCustomerController extends Controller
 
         $query->orderBy($columnMap[$sortColumn], $sortDirection)
             ->orderBy('customers.id', 'desc');
-    }
-
-    private function applyProcessStageFilter($query, string $processStage): void
-    {
-        if ($processStage === 'Not started') {
-            $query->whereDoesntHave('processSteps', function ($processQuery) {
-                $processQuery->whereNotNull('completed_at');
-            });
-
-            return;
-        }
-
-        $query->whereExists(function ($processQuery) use ($processStage) {
-            $processQuery->selectRaw('1')
-                ->from('customer_process_steps as cps')
-                ->whereColumn('cps.customer_id', 'customers.id')
-                ->whereNotNull('cps.completed_at')
-                ->where('cps.step_label', $processStage)
-                ->whereRaw('cps.id = (
-                    SELECT cps_latest.id
-                    FROM customer_process_steps as cps_latest
-                    WHERE cps_latest.customer_id = customers.id
-                        AND cps_latest.completed_at IS NOT NULL
-                    ORDER BY cps_latest.step_order DESC, cps_latest.completed_at DESC, cps_latest.id DESC
-                    LIMIT 1
-                )');
-        });
-    }
-
-    private function processStageOptions()
-    {
-        $visibleCustomerIds = $this->visibleCustomerQuery()->pluck('id');
-
-        $completedStages = CustomerProcessStep::query()
-            ->whereNotNull('completed_at')
-            ->when($visibleCustomerIds->isNotEmpty(), function ($query) use ($visibleCustomerIds) {
-                $query->whereIn('customer_id', $visibleCustomerIds);
-            })
-            ->when($visibleCustomerIds->isEmpty(), function ($query) {
-                $query->whereRaw('1 = 0');
-            })
-            ->distinct()
-            ->orderBy('step_label')
-            ->pluck('step_label');
-
-        return collect(['Not started'])
-            ->merge($completedStages)
-            ->unique()
-            ->values();
     }
 
     private function syncDiscountCode(Customer $customer, ?string $previousCode, ?string $newCode): void

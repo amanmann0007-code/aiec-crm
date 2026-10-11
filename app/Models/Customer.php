@@ -194,11 +194,6 @@ class Customer extends Model
         return $this->hasMany(ActivityLog::class);
     }
 
-    public function processSteps()
-    {
-        return $this->hasMany(CustomerProcessStep::class);
-    }
-
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');

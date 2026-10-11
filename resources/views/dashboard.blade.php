@@ -85,7 +85,6 @@
                             <div class="quick-report-grid">
                                 <div><span>{{ $report['customers'] }}</span><small>Customers</small></div>
                                 <div><span>{{ $report['followups'] }}</span><small>Pending follow-ups</small></div>
-                                <div><span>{{ $report['process_steps'] }}</span><small>Process done</small></div>
                             </div>
                         </div>
                     </div>
@@ -167,7 +166,7 @@
                 <div>
                     <div class="text-muted small">Enrolled {{ ucfirst($enrollmentStats['label']) }}</div>
                     <div class="fs-3 fw-bold text-success">{{ $enrollmentStats['enrolled'] }}</div>
-                    <div class="text-muted small">Registered or process started</div>
+                    <div class="text-muted small">Customers with Registered status</div>
                 </div>
                 <div class="dashboard-stat-emoji" aria-hidden="true">%</div>
             </div>
@@ -280,7 +279,7 @@
 @endif
 
 <div class="row g-4 mb-4">
-    <div class="col-xl-6">
+    <div class="col-12">
 @if($statusCounts->isNotEmpty())
 <div class="card shadow-sm status-overview-card h-100">
     <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -310,38 +309,6 @@
 </div>
 @endif
     </div>
-    <div class="col-xl-6">
-        <div class="card shadow-sm process-overview-card h-100">
-            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <span>Latest process by case</span>
-                <span class="text-muted small">Click a segment to view those customers</span>
-            </div>
-            <div class="card-body">
-                @if($processTimelineCounts->isNotEmpty())
-                    <div class="row g-4 align-items-center">
-                        <div class="col-lg-6">
-                            <div id="process-chart"></div>
-                        </div>
-                        <div class="col-lg-6">
-                            <div class="process-breakdown-list">
-                                @foreach($processTimelineCounts as $stage => $count)
-                                    <a href="{{ route('customers.index', ['process_stage' => $stage]) }}"
-                                       class="process-breakdown-item"
-                                       data-process-stage="{{ $stage }}">
-                                        <span class="process-breakdown-item__dot"></span>
-                                        <span class="process-breakdown-item__label">{{ $stage }}</span>
-                                        <span class="badge rounded-pill bg-primary">{{ $count }}</span>
-                                    </a>
-                                @endforeach
-                            </div>
-                        </div>
-                    </div>
-                @else
-                    <div class="text-center text-muted py-5">No process steps completed in this date range.</div>
-                @endif
-            </div>
-        </div>
-    </div>
 </div>
 
 <div class="card shadow-sm">
@@ -351,14 +318,12 @@
     </div>
     <div class="table-responsive">
         <table class="table table-hover mb-0">
-            <thead><tr><th>PID</th><th>Name</th><th>Phone</th><th>Source</th><th>Process</th><th>Status</th><th>Counselor</th></tr></thead>
+            <thead><tr><th>PID</th><th>Name</th><th>Phone</th><th>Source</th><th>Status</th><th>Counselor</th></tr></thead>
             <tbody>
             @forelse($recentCustomers as $c)
                 @php
-                    $latestProcessStep = $c->processSteps->first();
                     $strikeStatuses = ['dropped course', 'plan drop', 'jfi', 'not eligible'];
-                    $shouldStrikeCustomer = in_array(strtolower((string) $c->status), $strikeStatuses, true)
-                        || strtolower((string) optional($latestProcessStep)->step_label) === 'dropout';
+                    $shouldStrikeCustomer = in_array(strtolower((string) $c->status), $strikeStatuses, true);
                 @endphp
                 <tr class="{{ $shouldStrikeCustomer ? 'customer-row-struck' : '' }}">
                     <td><a href="{{ route('customers.show', $c) }}">{{ $c->pid }}</a></td>
@@ -369,13 +334,6 @@
                             {{ optional($c->agent)->name ?? '--' }}
                         @else
                             {{ $c->source ?: '--' }}
-                        @endif
-                    </td>
-                    <td>
-                        @if($latestProcessStep)
-                            <span class="badge bg-success process-status-tag">{{ $latestProcessStep->step_label }}</span>
-                        @else
-                            <span class="badge bg-light text-muted border process-status-tag">Not started</span>
                         @endif
                     </td>
                     <td>
@@ -397,7 +355,6 @@
 @push('styles')
 <style>
     .status-overview-card #status-chart { min-height: 320px; }
-    .process-overview-card #process-chart { min-height: 320px; }
     .agent-case-card #agent-case-chart { min-height: 320px; }
     .lead-status-card #lead-status-chart,
     .lead-status-card #source-chart { min-height: 280px; }
@@ -425,13 +382,6 @@
         line-height: 1;
         flex-shrink: 0;
     }
-    .process-status-tag {
-        max-width: 180px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        vertical-align: middle;
-    }
     .status-badge-will-visit {
         background: #7c3aed;
         color: #fff;
@@ -456,7 +406,7 @@
     }
     .quick-report-grid {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(2, 1fr);
         gap: .75rem;
     }
     .quick-report-grid div {
@@ -476,16 +426,14 @@
         color: #64748b;
         font-size: .72rem;
     }
-    .status-breakdown-list,
-    .process-breakdown-list {
+    .status-breakdown-list {
         display: flex;
         flex-direction: column;
         gap: .35rem;
         max-height: 360px;
         overflow-y: auto;
     }
-    .status-breakdown-item,
-    .process-breakdown-item {
+    .status-breakdown-item {
         display: flex;
         align-items: center;
         gap: .65rem;
@@ -497,22 +445,19 @@
         border: 1px solid #e2e8f0;
         transition: background .15s, border-color .15s;
     }
-    .status-breakdown-item:hover,
-    .process-breakdown-item:hover {
+    .status-breakdown-item:hover {
         background: #eff6ff;
         border-color: #93c5fd;
         color: #1e40af;
     }
-    .status-breakdown-item__dot,
-    .process-breakdown-item__dot {
+    .status-breakdown-item__dot {
         width: 10px;
         height: 10px;
         border-radius: 50%;
         flex-shrink: 0;
         background: var(--aiec-blue);
     }
-    .status-breakdown-item__label,
-    .process-breakdown-item__label {
+    .status-breakdown-item__label {
         flex: 1;
         font-size: .9rem;
         text-transform: capitalize;
@@ -536,7 +481,7 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 @endpush
 
-@if($statusCounts->isNotEmpty() || $processTimelineCounts->isNotEmpty() || (($canViewAgentCaseReport ?? false) && $agentCaseCounts->sum() > 0) || ($showLeadSourceReport && ($leadStatusCounts->sum() > 0 || $sourceCounts->isNotEmpty())))
+@if($statusCounts->isNotEmpty() || (($canViewAgentCaseReport ?? false) && $agentCaseCounts->sum() > 0) || ($showLeadSourceReport && ($leadStatusCounts->sum() > 0 || $sourceCounts->isNotEmpty())))
 @push('scripts')
 <script src="{{ asset('vendor/apexcharts/apexcharts.min.js') }}"></script>
 @if(($canViewAgentCaseReport ?? false) && $agentCaseCounts->sum() > 0)
@@ -817,87 +762,5 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 })();
 </script>
-@if($processTimelineCounts->isNotEmpty())
-<script>
-(function () {
-    const labels = @json($processTimelineCounts->keys()->values());
-    const counts = @json($processTimelineCounts->values());
-    const customersUrl = @json(route('customers.index'));
-    const palette = [
-        '#198754', '#1a4d8f', '#e2231a', '#0ea5e9', '#f59e0b', '#8b5cf6',
-        '#ec4899', '#14b8a6', '#f97316', '#6366f1', '#84cc16', '#64748b', '#06b6d4'
-    ];
-
-    document.querySelectorAll('.process-breakdown-item__dot').forEach((el, i) => {
-        el.style.background = palette[i % palette.length];
-    });
-
-    function openProcessStage(stage) {
-        if (!stage) return;
-
-        window.location = customersUrl + '?process_stage=' + encodeURIComponent(stage);
-    }
-
-    const chart = new ApexCharts(document.querySelector('#process-chart'), {
-        chart: {
-            type: 'donut',
-            height: 340,
-            fontFamily: 'inherit',
-            events: {
-                dataPointSelection: function (event, ctx, config) {
-                    openProcessStage(labels[config.dataPointIndex]);
-                },
-                legendClick: function (chartContext, seriesIndex) {
-                    openProcessStage(labels[seriesIndex]);
-                    return false;
-                }
-            }
-        },
-        series: counts,
-        labels: labels,
-        colors: palette,
-        legend: {
-            position: 'bottom',
-            fontSize: '15px',
-            fontWeight: 600,
-            formatter: function (seriesName, opts) {
-                return seriesName + ': ' + opts.w.globals.series[opts.seriesIndex];
-            }
-        },
-        plotOptions: {
-            pie: {
-                donut: {
-                    size: '62%',
-                    labels: {
-                        show: true,
-                        total: {
-                            show: true,
-                            label: 'Total',
-                            formatter: function (w) {
-                                return w.globals.seriesTotals.reduce((a, b) => a + b, 0);
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        dataLabels: {
-            enabled: true,
-            formatter: function (val, opts) {
-                return opts.w.config.series[opts.seriesIndex];
-            }
-        },
-        tooltip: {
-            y: {
-                formatter: function (val) {
-                    return val + ' case';
-                }
-            }
-        }
-    });
-    chart.render();
-})();
-</script>
-@endif
 @endpush
 @endif

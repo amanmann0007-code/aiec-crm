@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Customer;
 use App\Models\CustomerFee;
-use App\Models\CustomerProcessStep;
 use App\Models\FollowUp;
 use App\Models\User;
 use Carbon\Carbon;
@@ -85,33 +84,6 @@ class DashboardController extends Controller
             'last_30' => $this->periodReport($user, 30, $selectedUser),
         ];
 
-        // The process chart is a current snapshot: each case contributes its
-        // latest completed step, regardless of when that step was completed.
-        $latestProcessSteps = CustomerProcessStep::query()
-            ->whereNotNull('completed_at')
-            ->whereRaw('customer_process_steps.id = (
-                SELECT cps_latest.id
-                FROM customer_process_steps as cps_latest
-                WHERE cps_latest.customer_id = customer_process_steps.customer_id
-                    AND cps_latest.completed_at IS NOT NULL
-                ORDER BY cps_latest.step_order DESC, cps_latest.completed_at DESC, cps_latest.id DESC
-                LIMIT 1
-            )')
-            ->when(!$canViewAllStats || $selectedUser, function ($query) use ($visibleCustomerIds) {
-                $query->whereIn('customer_id', $visibleCustomerIds);
-            })
-            ->get(['customer_id', 'step_label']);
-
-        $processTimelineCounts = $latestProcessSteps
-            ->countBy('step_label')
-            ->sortDesc();
-
-        $notStartedCount = $visibleCustomerIds->count() - $latestProcessSteps->count();
-        if ($notStartedCount > 0) {
-            $processTimelineCounts->put('Not started', $notStartedCount);
-            $processTimelineCounts = $processTimelineCounts->sortDesc();
-        }
-
         $statusCounts = (clone $customerQuery)
             ->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
@@ -163,11 +135,7 @@ class DashboardController extends Controller
         $enrollmentTotal = (clone $enrollmentBaseQuery)->count();
         $enrollmentCount = (clone $enrollmentBaseQuery)
             ->where(function ($query) {
-                $query->where('status', 'registered')
-                    ->orWhereHas('processSteps', function ($processQuery) {
-                        $processQuery->whereNotNull('completed_at')
-                            ->where('step_key', '<>', 'dropout');
-                    });
+                $query->where('status', 'registered');
             })
             ->whereNotIn('status', config('crm.statuses_no_follow_up', []))
             ->count();
@@ -183,11 +151,6 @@ class DashboardController extends Controller
             ->with([
                 'counselor',
                 'agent',
-                'processSteps' => function ($processQuery) {
-                    $processQuery->whereNotNull('completed_at')
-                        ->orderByDesc('step_order')
-                        ->orderByDesc('completed_at');
-                },
             ])
             ->latest('id')
             ->limit(8)
@@ -198,7 +161,6 @@ class DashboardController extends Controller
             'recentCustomers',
             'user',
             'statusCounts',
-            'processTimelineCounts',
             'quickReports',
             'fromDate',
             'toDate',
@@ -222,20 +184,12 @@ class DashboardController extends Controller
 
         $customerQuery = $this->customerScopeQuery($user, $selectedUser)->whereBetween('created_at', [$from, $to]);
         $followUpQuery = $this->followUpScopeQuery($user, $selectedUser)->whereBetween('follow_up_date', [$from, $to]);
-        $processQuery = CustomerProcessStep::whereNotNull('completed_at')->whereBetween('completed_at', [$from, $to]);
-
-        if (!$this->canViewAllStats($user) || $selectedUser) {
-            $visibleCustomerIds = $this->customerScopeQuery($user, $selectedUser)->pluck('id');
-            $processQuery->whereIn('customer_id', $visibleCustomerIds);
-        }
-
         return [
             'days' => $days,
             'from' => $from->toDateString(),
             'to' => $to->toDateString(),
             'customers' => $customerQuery->count(),
             'followups' => $followUpQuery->count(),
-            'process_steps' => $processQuery->count(),
         ];
     }
 

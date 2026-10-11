@@ -15,11 +15,6 @@ class WebFollowUpController extends Controller
         $noFollowUpStatuses = config('crm.statuses_no_follow_up', []);
         $base = FollowUp::with([
             'customer.agent',
-            'customer.processSteps' => function ($processQuery) {
-                $processQuery->whereNotNull('completed_at')
-                    ->orderByDesc('step_order')
-                    ->orderByDesc('completed_at');
-            },
         ])
             ->where('status', 'pending')
             ->whereNotNull('follow_up_date')

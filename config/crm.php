@@ -81,27 +81,13 @@ return [
     'pid_start' => 5000,
 
     'course_types' => $courseTypes,
-    // Keep the legacy key for process-timeline data and older integrations.
+    // Keep the legacy key for older integrations.
     'visa_types' => $legacyVisaTypes,
 
     'durations' => array_map(
         fn ($month) => $month === 1 ? '1 month' : $month . ' months',
         range(1, 12)
     ),
-
-    'process_timelines' => [
-        'Study visa' => [
-            ['key' => 'offer-letter-applied', 'label' => 'Offer letter applied'],
-            ['key' => 'col-received', 'label' => 'COL received'],
-            ['key' => 'arranging-financials', 'label' => 'Arranging financials'],
-            ['key' => 'financials-sent-to-uni', 'label' => 'Financials sent to uni'],
-            ['key' => 'preparing-interview', 'label' => 'Preparing Interview'],
-            ['key' => 'uncol-received', 'label' => 'UnCOL received'],
-            ['key' => 'file-lodged', 'label' => 'File lodged'],
-            ['key' => 'visa-approved', 'label' => 'Visa approved'],
-            ['key' => 'video-shot', 'label' => 'Video shot'],
-        ],
-    ],
 
     'statuses_requiring_follow_up' => [
         'interested',

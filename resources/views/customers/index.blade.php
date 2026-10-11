@@ -42,7 +42,7 @@
     };
 @endphp
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    @if(($showStatusFilter ?? true) || ($showProcessFilter ?? true))
+    @if($showStatusFilter ?? true)
     <form method="GET" class="d-flex align-items-center flex-wrap gap-2">
         @if($currentSort !== 'latest')
             <input type="hidden" name="sort" value="{{ $currentSort }}">
@@ -54,15 +54,6 @@
             <option value="">All statuses</option>
             @foreach($statusOptions as $status)
                 <option value="{{ $status }}" {{ ($statusFilter ?? '') === $status ? 'selected' : '' }}>{{ ucwords($status) }}</option>
-            @endforeach
-        </select>
-        @endif
-        @if($showProcessFilter ?? true)
-        <label for="process-stage-filter" class="text-muted small mb-0">Process</label>
-        <select id="process-stage-filter" name="process_stage" class="form-select form-select-sm process-filter-select" onchange="this.form.submit()">
-            <option value="">All process stages</option>
-            @foreach($processStageOptions as $stage)
-                <option value="{{ $stage }}" {{ ($processStageFilter ?? '') === $stage ? 'selected' : '' }}>{{ $stage }}</option>
             @endforeach
         </select>
         @endif
@@ -88,7 +79,6 @@
                     <th><a href="{{ $sortUrl('source') }}" class="sortable-heading {{ $currentSort === 'source' ? 'active' : '' }}">Source <i class="bi {{ $sortIcon('source') }}"></i></a></th>
                     <th><a href="{{ $sortUrl('country') }}" class="sortable-heading {{ $currentSort === 'country' ? 'active' : '' }}">Duration <i class="bi {{ $sortIcon('country') }}"></i></a></th>
                     <th><a href="{{ $sortUrl('visa_type') }}" class="sortable-heading {{ $currentSort === 'visa_type' ? 'active' : '' }}">Course Type <i class="bi {{ $sortIcon('visa_type') }}"></i></a></th>
-                    <th><a href="{{ $sortUrl('process') }}" class="sortable-heading {{ $currentSort === 'process' ? 'active' : '' }}">Process <i class="bi {{ $sortIcon('process') }}"></i></a></th>
                     <th><a href="{{ $sortUrl('status') }}" class="sortable-heading {{ $currentSort === 'status' ? 'active' : '' }}">Status <i class="bi {{ $sortIcon('status') }}"></i></a></th>
                     <th><a href="{{ $sortUrl('follow_up') }}" class="sortable-heading {{ $currentSort === 'follow_up' ? 'active' : '' }}">Next Follow Up <i class="bi {{ $sortIcon('follow_up') }}"></i></a></th>
                     <th><a href="{{ $sortUrl('counselor') }}" class="sortable-heading {{ $currentSort === 'counselor' ? 'active' : '' }}">Counselor <i class="bi {{ $sortIcon('counselor') }}"></i></a></th>
@@ -97,7 +87,6 @@
             <tbody>
             @forelse($customers as $c)
                 @php
-                    $latestProcessStep = $c->processSteps->first();
                     $nextFollowUp = $c->nextFollowUp;
                     $nextFollowUpDate = $nextFollowUp && $nextFollowUp->follow_up_date
                         ? \Carbon\Carbon::parse($nextFollowUp->follow_up_date)
@@ -114,8 +103,7 @@
                         }
                     }
                     $strikeStatuses = ['dropped course', 'plan drop', 'jfi', 'not eligible'];
-                    $shouldStrikeCustomer = in_array(strtolower((string) $c->status), $strikeStatuses, true)
-                        || strtolower((string) optional($latestProcessStep)->step_label) === 'dropout';
+                    $shouldStrikeCustomer = in_array(strtolower((string) $c->status), $strikeStatuses, true);
                 @endphp
                 <tr class="{{ $shouldStrikeCustomer ? 'customer-row-struck' : '' }}">
                     <td><a href="{{ route('customers.show', $c) }}">{{ $c->pid }}</a></td>
@@ -130,13 +118,6 @@
                     </td>
                     <td>{{ $c->duration_label }}</td>
                     <td>{{ $c->visa_type }}</td>
-                    <td>
-                        @if($latestProcessStep)
-                            <span class="badge bg-success process-status-tag">{{ $latestProcessStep->step_label }}</span>
-                        @else
-                            <span class="badge bg-light text-muted border process-status-tag">Not started</span>
-                        @endif
-                    </td>
                     <td><span class="badge {{ $statusBadgeClass($c->status) }}">{{ ucwords($c->status) }}</span></td>
                     <td>
                         @if($nextFollowUpDate)
@@ -189,7 +170,6 @@
 @push('styles')
 <style>
     .status-filter-select { min-width: 200px; }
-    .process-filter-select { min-width: 220px; }
     .sortable-heading {
         display: inline-flex;
         align-items: center;
@@ -217,13 +197,6 @@
         box-shadow: 0 0 0 1px rgba(0,0,0,.08);
         object-fit: cover;
         flex-shrink: 0;
-    }
-    .process-status-tag {
-        max-width: 180px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        vertical-align: middle;
     }
     .status-badge-will-visit {
         background: #7c3aed;

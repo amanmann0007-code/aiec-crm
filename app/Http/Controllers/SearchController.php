@@ -70,13 +70,6 @@ class SearchController extends Controller
                             $query->where('message', 'LIKE', $like)
                                 ->orWhere('status_update', 'LIKE', $like);
                         });
-                    })
-                    ->orWhereHas('processSteps', function ($stepQuery) use ($like) {
-                        $stepQuery->where(function ($query) use ($like) {
-                            $query->where('step_label', 'LIKE', $like)
-                                ->orWhere('step_key', 'LIKE', $like)
-                                ->orWhere('visa_type', 'LIKE', $like);
-                        });
                     });
             }
         });
@@ -94,14 +87,6 @@ class SearchController extends Controller
                             ->orWhere('status_update', 'LIKE', $like);
                     })
                         ->latest('id');
-                },
-                'processSteps' => function ($stepQuery) use ($like) {
-                    $stepQuery->where(function ($query) use ($like) {
-                        $query->where('step_label', 'LIKE', $like)
-                            ->orWhere('step_key', 'LIKE', $like)
-                            ->orWhere('visa_type', 'LIKE', $like);
-                    })
-                        ->orderBy('step_order');
                 },
             ]);
         }
@@ -171,13 +156,6 @@ class SearchController extends Controller
 
             if ($remark->status_update && stripos($remark->status_update, $needle) !== false) {
                 $matches[] = "Remark status: {$remark->status_update}";
-            }
-        }
-
-        foreach ($customer->processSteps as $step) {
-            $stepText = trim("{$step->step_label} {$step->step_key} {$step->visa_type}");
-            if ($stepText !== '' && stripos($stepText, $needle) !== false) {
-                $matches[] = "Process: {$step->step_label}";
             }
         }
 
