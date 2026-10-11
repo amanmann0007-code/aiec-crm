@@ -82,6 +82,7 @@
                 <p><strong>PID:</strong> {{ $customer->pid }}</p>
                 <p><strong>Phone:</strong> <span class="phone-highlight">{{ $customer->phone }}</span></p>
                 <p><strong>Email:</strong> {{ $customer->email ?? '—' }}</p>
+                <p><strong>Passport / Aadhaar:</strong> {{ $customer->passport ?? '—' }}</p>
                 <p><strong>DOB:</strong> {{ $customer->dob ?? '—' }}</p>
                 <p><strong>Gender:</strong> {{ $customer->gender ? ucfirst($customer->gender) : '—' }}</p>
                 <p><strong>Marital Status:</strong> {{ $customer->marital_status ? ucfirst($customer->marital_status) : '—' }}</p>
@@ -95,6 +96,8 @@
                 </p>
                 <p><strong>Duration:</strong> {{ $customer->duration_label ?? '—' }}</p>
                 <p><strong>Course Type:</strong> {{ $customer->visa_type ?? '—' }}</p>
+                <p><strong>Total Fees:</strong> {{ $customer->total_fees !== null ? number_format((float) $customer->total_fees, 2) : '—' }}</p>
+                <p><strong>Discount Code:</strong> {{ $customer->discount_code ?? '—' }}</p>
                 <p><strong>Status:</strong> <span class="badge bg-primary" id="customer-status-badge">{{ $customer->status }}</span></p>
                 @if(auth()->user()->role !== 'agent')
                 <p><strong>Counselor:</strong> {{ optional($customer->counselor)->name ?? '—' }}</p>

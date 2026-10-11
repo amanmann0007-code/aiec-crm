@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CustomerEntry;
 use App\Models\Qualification;
+use App\Support\GapYearCalculator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
@@ -19,6 +20,12 @@ class PublicCustomerEntryController extends Controller
 
     public function store(Request $request)
     {
+        if ($request->has('qualification_year')) {
+            $request->merge([
+                'gap_years' => GapYearCalculator::fromPassOutYear($request->input('qualification_year')),
+            ]);
+        }
+
         if ($request->has('phone')) {
             $request->merge([
                 'phone' => preg_replace('/\s+/', '', $request->input('phone')),
@@ -28,7 +35,10 @@ class PublicCustomerEntryController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'phone' => ['required', 'string', 'max:30'],
-            'email' => ['nullable', 'email', 'max:255'],
+            'email' => ['required', 'email', 'max:255'],
+            'passport' => ['nullable', 'string', 'max:100'],
+            'total_fees' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'discount_code' => ['nullable', 'string', 'max:100'],
             'dob' => ['nullable', 'date', 'before:today'],
             'gender' => ['nullable', Rule::in(config('crm.genders'))],
             'marital_status' => ['nullable', Rule::in(config('crm.marital_statuses'))],
@@ -48,16 +58,9 @@ class PublicCustomerEntryController extends Controller
             'speaking' => ['nullable', 'numeric'],
             'overall' => ['nullable', 'numeric'],
             'test_expiry' => ['nullable', 'date'],
-            'previous_refusal' => ['nullable', Rule::in(['yes', 'no'])],
-            'refusal_countries' => ['nullable', 'array'],
-            'refusal_countries.*' => ['string', 'max:255'],
         ]);
 
         $validated['english_test'] = $validated['english_test'] ?? 'no';
-        $validated['previous_refusal'] = $validated['previous_refusal'] ?? 'no';
-        if ($validated['previous_refusal'] !== 'yes') {
-            $validated['refusal_countries'] = [];
-        }
 
         CustomerEntry::create($validated);
 

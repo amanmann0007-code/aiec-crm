@@ -15,6 +15,9 @@
                 $nameDefault = old('name', optional($lead)->name ?: optional($entry)->name);
                 $phoneDefault = old('phone', optional($lead)->phone ?: optional($entry)->phone);
                 $emailDefault = old('email', optional($entry)->email);
+                $passportDefault = old('passport', optional($entry)->passport);
+                $totalFeesDefault = old('total_fees', optional($entry)->total_fees);
+                $discountCodeDefault = old('discount_code', optional($entry)->discount_code);
                 $dobDefault = old('dob', optional($entry)->dob);
                 $genderDefault = old('gender', optional($entry)->gender);
                 $maritalDefault = old('marital_status', optional($entry)->marital_status);
@@ -69,12 +72,13 @@
                         @enderror
                     </div>
                     <div class="col-md-3">
-                                <label class="form-label">Passport Number</label>
-                                <input name="passport" class="form-control" value="{{ old('passport') }}">
+                                <label class="form-label">Passport Number / Aadhaar Number</label>
+                                <input name="passport" class="form-control" value="{{ $passportDefault }}">
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label">Email</label>
-                        <input name="email" type="email" class="form-control" value="{{ $emailDefault }}">
+                        <label class="form-label">Email *</label>
+                        <input name="email" type="email" class="form-control @error('email') is-invalid @enderror" value="{{ $emailDefault }}" required>
+                        @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">DOB</label>
@@ -116,6 +120,9 @@
                         <label class="form-label">Course Type *</label>
                         <select name="visa_type" class="form-select @error('visa_type') is-invalid @enderror" required>
                             <option value="">— Select —</option>
+                            @if($visaTypeDefault && !in_array($visaTypeDefault, config('crm.course_types'), true))
+                                <option value="{{ $visaTypeDefault }}" selected>{{ $visaTypeDefault }} (legacy value — select a new course type)</option>
+                            @endif
                             @foreach(config('crm.course_types') as $courseType)
                                 <option value="{{ $courseType }}" {{ $visaTypeDefault == $courseType ? 'selected' : '' }}>{{ $courseType }}</option>
                             @endforeach
@@ -138,6 +145,14 @@
                         @error('country')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Total Fees</label>
+                        <input type="number" name="total_fees" min="0" step="0.01" class="form-control" value="{{ $totalFeesDefault }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Discount Code</label>
+                        <input name="discount_code" maxlength="100" class="form-control" value="{{ $discountCodeDefault }}">
                     </div>
                 </div>
             </div>
@@ -163,13 +178,8 @@
                         <input name="score" class="form-control" value="{{ $scoreDefault }}">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">GAP</label>
-                        <select name="gap_years" class="form-select">
-                            <option value="">— Select —</option>
-                            @foreach(config('crm.gap_options') as $gap)
-                                <option value="{{ $gap }}" {{ $gapDefault == $gap ? 'selected' : '' }}>{{ $gap }}</option>
-                            @endforeach
-                        </select>
+                        <label class="form-label">GAP (auto-calculated)</label>
+                        <input name="gap_years" class="form-control" value="{{ $gapDefault }}" readonly>
                     </div>
                 </div>
             </div>
@@ -185,7 +195,7 @@
                         </select>
                     </div>
                     <div class="col-md-4" id="english-subject-score-wrap">
-                        <label class="form-label">English Subject Score *</label>
+                        <label class="form-label">English Subject Score</label>
                         <input name="english_subject_score"
                                id="english_subject_score"
                                class="form-control @error('english_subject_score') is-invalid @enderror"
@@ -349,7 +359,6 @@ function toggleEnglish() {
     engWrap.classList.toggle('d-none', !hasEnglishTest);
     engSubjectWrap.classList.toggle('d-none', hasEnglishTest);
     if (engSubjectScore) {
-        engSubjectScore.required = !hasEnglishTest;
         if (hasEnglishTest) {
             engSubjectScore.value = '';
         }

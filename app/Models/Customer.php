@@ -14,6 +14,9 @@ class Customer extends Model
         'name',
         'phone',
         'email',
+        'passport',
+        'total_fees',
+        'discount_code',
         'dob',
         'gender',
         'marital_status',
@@ -64,6 +67,7 @@ class Customer extends Model
         'actual_cost' => 'decimal:2',
         'b2b_cost' => 'decimal:2',
         'margin' => 'decimal:2',
+        'total_fees' => 'decimal:2',
     ];
 
     public function getDurationLabelAttribute(): ?string

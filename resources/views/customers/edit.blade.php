@@ -34,12 +34,13 @@
                         @error('phone')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label">Passport Number</label>
+                        <label class="form-label">Passport Number / Aadhaar Number</label>
                         <input name="passport" class="form-control" value="{{ old('passport', $customer->passport) }}">
                     </div>
                     <div class="col-md-3"></div>
-                        <label class="form-label">Email</label>
-                        <input name="email" type="email" class="form-control" value="{{ old('email', $customer->email) }}">
+                        <label class="form-label">Email *</label>
+                        <input name="email" type="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email', $customer->email) }}" required>
+                        @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
 
                     <div class="col-md-3">
@@ -83,6 +84,10 @@
                         <label class="form-label">Course Type *</label>
                         <select name="visa_type" class="form-select @error('visa_type') is-invalid @enderror" required>
                             <option value="">— Select —</option>
+                            @if(old('visa_type', $customer->visa_type) && !in_array(old('visa_type', $customer->visa_type), config('crm.course_types'), true))
+                                @php($legacyCourseType = old('visa_type', $customer->visa_type))
+                                <option value="{{ $legacyCourseType }}" selected>{{ $legacyCourseType }} (legacy value — select a new course type)</option>
+                            @endif
                             @foreach(config('crm.course_types') as $courseType)
                                 <option value="{{ $courseType }}" {{ old('visa_type', $customer->visa_type) == $courseType ? 'selected' : '' }}>{{ $courseType }}</option>
                             @endforeach
@@ -102,6 +107,14 @@
                             @endforeach
                         </select>
                         @error('country')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Total Fees</label>
+                        <input type="number" name="total_fees" min="0" step="0.01" class="form-control" value="{{ old('total_fees', $customer->total_fees) }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Discount Code</label>
+                        <input name="discount_code" maxlength="100" class="form-control" value="{{ old('discount_code', $customer->discount_code) }}">
                     </div>
                 </div>
             </div>
@@ -127,13 +140,8 @@
                         <input name="score" class="form-control" value="{{ old('score', $customer->score) }}">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">GAP</label>
-                        <select name="gap_years" class="form-select">
-                            <option value="">— Select —</option>
-                            @foreach(config('crm.gap_options') as $gap)
-                                <option value="{{ $gap }}" {{ old('gap_years', $customer->gap_years) == $gap ? 'selected' : '' }}>{{ $gap }}</option>
-                            @endforeach
-                        </select>
+                        <label class="form-label">GAP (auto-calculated)</label>
+                        <input name="gap_years" class="form-control" value="{{ old('gap_years', $customer->gap_years) }}" readonly>
                     </div>
                 </div>
             </div>
@@ -149,7 +157,7 @@
                         </select>
                     </div>
                     <div class="col-md-4" id="english-subject-score-wrap">
-                        <label class="form-label">English Subject Score *</label>
+                        <label class="form-label">English Subject Score</label>
                         <input name="english_subject_score"
                                id="english_subject_score"
                                class="form-control @error('english_subject_score') is-invalid @enderror"
@@ -322,7 +330,6 @@ function toggleEnglish() {
     engWrap.classList.toggle('d-none', !hasEnglishTest);
     engSubjectWrap.classList.toggle('d-none', hasEnglishTest);
     if (engSubjectScore) {
-        engSubjectScore.required = !hasEnglishTest;
         if (hasEnglishTest) {
             engSubjectScore.value = '';
         }

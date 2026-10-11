@@ -26,6 +26,7 @@ class StoreTelecallerCustomerRequest extends FormRequest
         return [
             'name' => 'required|string|max:255',
             'phone' => ['required', 'string', 'max:30', Rule::unique('customers', 'phone')],
+            'email' => ['required', 'email', 'max:255'],
             'country' => ['required', Rule::in(config('crm.durations'))],
             'visa_type' => ['required', Rule::in(config('crm.course_types'))],
             'status' => ['required', Rule::in(config('crm.telecaller_statuses', []))],

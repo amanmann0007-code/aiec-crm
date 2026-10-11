@@ -137,6 +137,9 @@ class WebCustomerController extends Controller
         }
 
         $counselors = User::where('role', 'counselor')->where('status', 'active')->get();
+        if (Auth::user()->role === 'admin' && !$counselors->contains('id', Auth::id())) {
+            $counselors->prepend(Auth::user());
+        }
         $agents = User::where('role', 'agent')->where('status', 'active')->orderBy('name')->get();
         $qualifications = Qualification::active()->orderBy('name')->pluck('name');
 
@@ -157,6 +160,7 @@ class WebCustomerController extends Controller
                 'pid' => PidGenerator::next(),
                 'name' => $validated['name'],
                 'phone' => $validated['phone'],
+                'email' => $validated['email'],
                 'country' => $validated['country'],
                 'visa_type' => $validated['visa_type'],
                 'status' => $validated['status'],
@@ -303,6 +307,9 @@ class WebCustomerController extends Controller
         $this->authorizeCustomer($customer);
 
         $counselors = User::where('role', 'counselor')->where('status', 'active')->get();
+        if (Auth::user()->role === 'admin' && !$counselors->contains('id', Auth::id())) {
+            $counselors->prepend(Auth::user());
+        }
         $telecallers = User::where('role', 'telecaller')->where('status', 'active')->get();
         $agents = User::where('role', 'agent')->where('status', 'active')->orderBy('name')->get();
         $qualifications = Qualification::active()->orderBy('name')->pluck('name');

@@ -1,6 +1,56 @@
 <?php
 
 $courseTypes = [
+    'Basic Computer Fundamentals',
+    'Computer Applications & Internet',
+    'Microsoft Office Complete (Word, Excel, PowerPoint)',
+    'Advanced Microsoft Excel',
+    'Diploma in Computer Applications (DCA)',
+    'Advanced Diploma in Computer Applications (ADCA)',
+    'Computer Data Entry Operator',
+    'Office Administration & Computer Operations',
+    'English Computer Typing',
+    'Punjabi Computer Typing (Raavi Font)',
+    'NIELIT CCC Examination Preparation',
+    'Computer Training for Government Jobs',
+    'TallyPrime with GST',
+    'Computerized Accounting',
+    'Advanced Tally with Accounting',
+    'GST Billing & Invoice Management',
+    'Business Accounting Using Excel',
+    'Inventory & Stock Management Software',
+    'Professional Video Editing',
+    'Adobe Premiere Pro',
+    'DaVinci Resolve Video Editing',
+    'Photography & Photo Editing',
+    '2D Animation',
+    'Social Media Marketing',
+    'Search Engine Optimization (SEO)',
+    'Google Ads & Meta Ads',
+    'E-commerce & Online Store Management',
+    'WordPress Website Development',
+    'C & C++ Programming',
+    'Python Programming',
+    'Website Designing (HTML, CSS, JavaScript)',
+    'PHP & MySQL Web Development',
+    'Artificial Intelligence (AI) Tools & Productivity',
+    'Data Analytics with Excel & Power BI',
+    'Computer Hardware & Repairing',
+    'Computer Networking Fundamentals',
+    'Cybersecurity Fundamentals',
+    'CCTV Installation & Configuration',
+    'AI-Powered Office Automation',
+    'Basic Computer Course',
+    'MS Office Complete',
+    'Punjabi & English Typing',
+    'Adobe Photoshop',
+    'CorelDRAW',
+    'Complete Digital Marketing',
+    'Web Designing',
+    'Artificial Intelligence Tools',
+];
+
+$legacyVisaTypes = [
     'Study visa',
     'Visitor Visa',
     'PR',
@@ -20,16 +70,19 @@ $courseTypes = [
     'WES',
     'Useless Lead',
     'work permit',
-    'Computer Courses',
-    'Digital Courses',
 ];
+
+$gapOptions = ['No GAP', '6+ years'];
+for ($year = 1, $maximumGap = max(1, (int) date('Y') - 1950); $year <= $maximumGap; $year++) {
+    $gapOptions[] = $year . ($year === 1 ? ' year' : ' years');
+}
 
 return [
     'pid_start' => 5000,
 
     'course_types' => $courseTypes,
     // Keep the legacy key for process-timeline data and older integrations.
-    'visa_types' => $courseTypes,
+    'visa_types' => $legacyVisaTypes,
 
     'durations' => array_map(
         fn ($month) => $month === 1 ? '1 month' : $month . ' months',
@@ -101,15 +154,7 @@ return [
 
     'marital_statuses' => ['single', 'married', 'divorced'],
 
-    'gap_options' => [
-        'No GAP',
-        '1 year',
-        '2 years',
-        '3 years',
-        '4 years',
-        '5 years',
-        '6+ years',
-    ],
+    'gap_options' => $gapOptions,
 
     'english_exams' => [
         'IELTS',

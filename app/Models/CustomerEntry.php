@@ -13,6 +13,9 @@ class CustomerEntry extends Model
         'name',
         'phone',
         'email',
+        'passport',
+        'total_fees',
+        'discount_code',
         'dob',
         'gender',
         'marital_status',
@@ -40,6 +43,7 @@ class CustomerEntry extends Model
     ];
 
     protected $casts = [
+        'total_fees' => 'decimal:2',
         'refusal_countries' => 'array',
         'converted_at' => 'datetime',
     ];

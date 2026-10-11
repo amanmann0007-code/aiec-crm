@@ -36,12 +36,13 @@
                                 <input name="phone" class="form-control phone-input-highlight" value="{{ old('phone') }}" required>
                             </div>
                             <div class="col-md-3">
-                                <label class="form-label">Passport Number</label>
+                                <label class="form-label">Passport Number / Aadhaar Number</label>
                                 <input name="passport" class="form-control" value="{{ old('passport') }}">
                             </div>
                             <div class="col-md-3">
-                                <label class="form-label">Email</label>
-                                <input name="email" type="email" class="form-control" value="{{ old('email') }}">
+                                <label class="form-label">Email *</label>
+                                <input name="email" type="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email') }}" required>
+                                @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label">DOB</label>
@@ -97,6 +98,14 @@
                                     @endforeach
                                 </select>
                             </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Total Fees</label>
+                                <input type="number" name="total_fees" min="0" step="0.01" class="form-control" value="{{ old('total_fees') }}">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Discount Code</label>
+                                <input name="discount_code" maxlength="100" class="form-control" value="{{ old('discount_code') }}">
+                            </div>
                         </div>
                     </div>
 
@@ -121,13 +130,8 @@
                                 <input name="score" class="form-control" value="{{ old('score') }}">
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label">GAP</label>
-                                <select name="gap_years" class="form-select">
-                                    <option value="">Select</option>
-                                    @foreach(config('crm.gap_options') as $gap)
-                                        <option value="{{ $gap }}" {{ old('gap_years') == $gap ? 'selected' : '' }}>{{ $gap }}</option>
-                                    @endforeach
-                                </select>
+                                <label class="form-label">GAP (auto-calculated)</label>
+                                <input name="gap_years" class="form-control" value="{{ old('gap_years') }}" readonly>
                             </div>
                         </div>
                     </div>
@@ -158,23 +162,6 @@
                         </div>
                     </div>
 
-                    <div class="border rounded-3 p-3 mb-3">
-                        <h6 class="mb-3 text-primary">Previous Refusals</h6>
-                        <div class="row g-3">
-                            <div class="col-md-4">
-                                <label class="form-label">Previous Refusal</label>
-                                <select name="previous_refusal" id="previous_refusal" class="form-select">
-                                    <option value="no" {{ old('previous_refusal', 'no') == 'no' ? 'selected' : '' }}>No</option>
-                                    <option value="yes" {{ old('previous_refusal') == 'yes' ? 'selected' : '' }}>Yes</option>
-                                </select>
-                            </div>
-                            <div class="col-md-8 d-none" id="refusal-wrap">
-                                <label class="form-label">Refusal countries (comma separated)</label>
-                                <input name="refusal_countries_input" id="refusal_countries_input" class="form-control" placeholder="UK, USA, Canada" value="{{ is_array(old('refusal_countries')) ? implode(', ', old('refusal_countries')) : '' }}">
-                            </div>
-                        </div>
-                    </div>
-
                     <button type="submit" class="btn btn-primary">Submit Details</button>
                 </form>
             </div>
@@ -187,28 +174,10 @@
 <script>
 const engTest = document.getElementById('english_test');
 const engWrap = document.getElementById('english-wrap');
-const prevRef = document.getElementById('previous_refusal');
-const refusWrap = document.getElementById('refusal-wrap');
-const form = document.getElementById('public-entry-form');
 
 function toggleEnglish() { engWrap.classList.toggle('d-none', engTest.value !== 'yes'); }
-function toggleRefusal() { refusWrap.classList.toggle('d-none', prevRef.value !== 'yes'); }
 
 engTest.addEventListener('change', toggleEnglish);
-prevRef.addEventListener('change', toggleRefusal);
-toggleEnglish(); toggleRefusal();
-
-form.addEventListener('submit', function () {
-    const inp = document.getElementById('refusal_countries_input');
-    if (inp && inp.value && prevRef.value === 'yes') {
-        inp.value.split(',').map(s => s.trim()).filter(Boolean).forEach((country, i) => {
-            const hidden = document.createElement('input');
-            hidden.type = 'hidden';
-            hidden.name = `refusal_countries[${i}]`;
-            hidden.value = country;
-            form.appendChild(hidden);
-        });
-    }
-});
+toggleEnglish();
 </script>
 @endpush

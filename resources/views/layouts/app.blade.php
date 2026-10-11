@@ -677,5 +677,26 @@
 <script src="{{ asset('js/notifications.js') }}?v={{ filemtime(public_path('js/notifications.js')) }}"></script>
 @endauth
 @stack('scripts')
+<script>
+document.querySelectorAll('input[name="qualification_year"]').forEach(function (yearInput) {
+    const form = yearInput.closest('form');
+    const gapInput = form ? form.querySelector('[name="gap_years"]') : null;
+    if (!gapInput) return;
+
+    function calculateGap() {
+        const passOutYear = Number.parseInt(yearInput.value, 10);
+        if (!yearInput.value || !Number.isInteger(passOutYear) || passOutYear < 1950) {
+            if (!yearInput.value) gapInput.value = '';
+            return;
+        }
+
+        const gap = Math.max(0, new Date().getFullYear() - passOutYear);
+        gapInput.value = gap === 0 ? 'No GAP' : `${gap} ${gap === 1 ? 'year' : 'years'}`;
+    }
+
+    yearInput.addEventListener('input', calculateGap);
+    calculateGap();
+});
+</script>
 </body>
 </html>

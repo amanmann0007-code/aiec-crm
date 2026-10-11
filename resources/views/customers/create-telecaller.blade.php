@@ -20,6 +20,11 @@
                     @error('phone')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-md-6">
+                    <label class="form-label">Email *</label>
+                    <input name="email" type="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email') }}" required>
+                    @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                </div>
+                <div class="col-md-6">
                     <label class="form-label">Duration *</label>
                     <select name="country" class="form-select @error('country') is-invalid @enderror" required>
                         <option value="">— Select —</option>

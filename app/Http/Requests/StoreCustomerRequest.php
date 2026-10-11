@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\GapYearCalculator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
@@ -15,6 +16,12 @@ class StoreCustomerRequest extends FormRequest
 
     protected function prepareForValidation()
     {
+        if ($this->has('qualification_year')) {
+            $this->merge([
+                'gap_years' => GapYearCalculator::fromPassOutYear($this->input('qualification_year')),
+            ]);
+        }
+
         if ($this->has('phone')) {
             $this->merge([
                 'phone' => preg_replace('/\s+/', '', $this->input('phone')),
@@ -39,7 +46,10 @@ class StoreCustomerRequest extends FormRequest
             'entry_id' => ['nullable', 'integer', 'exists:customer_entries,id'],
             'name' => 'required|string|max:255',
             'phone' => ['required', 'string', 'max:30', $phoneRule],
-            'email' => 'nullable|email|max:255',
+            'email' => 'required|email|max:255',
+            'passport' => 'nullable|string|max:100',
+            'total_fees' => 'nullable|numeric|min:0|max:9999999999.99',
+            'discount_code' => 'nullable|string|max:100',
             'dob' => 'nullable|date|before:today',
             'gender' => ['nullable', Rule::in(config('crm.genders'))],
             'marital_status' => ['nullable', Rule::in(config('crm.marital_statuses'))],
@@ -58,7 +68,7 @@ class StoreCustomerRequest extends FormRequest
                 $query->where('role', 'agent')->where('status', 'active');
             })],
             'english_test' => 'nullable|in:yes,no',
-            'english_subject_score' => ['nullable', 'required_if:english_test,no', 'string', 'max:50'],
+            'english_subject_score' => ['nullable', 'string', 'max:50'],
             'test_type' => 'nullable|string|max:255',
             'listening' => 'nullable|numeric',
             'reading' => 'nullable|numeric',
@@ -79,7 +89,6 @@ class StoreCustomerRequest extends FormRequest
         return [
             'phone.unique' => 'Phone is already registered.',
             'assigned_counselor_id.required' => 'Select a counselor before creating the customer.',
-            'english_subject_score.required_if' => 'Enter the English subject score when English Test is No.',
             'agent_id.exists' => 'Select a valid active agent.',
         ];
     }
