@@ -476,6 +476,16 @@
                             <input type="text" name="purpose" id="fee_purpose" class="form-control form-control-sm @error('purpose') is-invalid @enderror" value="{{ old('purpose') }}" placeholder="Example: Registration, Refund" required>
                             @error('purpose')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
+                        <div class="fees-entry-field">
+                            <label for="fee_payment_method" class="form-label small">Payment Method</label>
+                            <select name="payment_method" id="fee_payment_method" class="form-select form-select-sm @error('payment_method') is-invalid @enderror" required>
+                                <option value="">Select</option>
+                                <option value="online" {{ old('payment_method') === 'online' ? 'selected' : '' }}>Online</option>
+                                <option value="cash" {{ old('payment_method') === 'cash' ? 'selected' : '' }}>Cash</option>
+                                <option value="cheque" {{ old('payment_method') === 'cheque' ? 'selected' : '' }}>Cheque</option>
+                            </select>
+                            @error('payment_method')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
                         <div class="fees-entry-action">
                             <label class="form-label small fees-entry-action-label">Add</label>
                             <button type="submit" class="btn btn-sm btn-primary w-100">Add</button>
@@ -483,12 +493,27 @@
                     </form>
                 @endif
 
-                @php($feesTotal = $customer->fees->sum(fn ($fee) => $fee->signedAmount()))
+                @php
+                    $feesTotal = $customer->feesPaidTotal();
+                    $grossFees = (float) $customer->total_fees;
+                    $discountAmount = $customer->discountAmount();
+                    $netFees = $customer->netFees();
+                    $feesDue = $customer->feesDue();
+                    $hasTotalFees = $customer->total_fees !== null;
+                @endphp
+                <div class="row g-2 mb-3">
+                    <div class="col-sm-6 col-xl-4"><div class="border rounded p-2 h-100"><div class="text-muted small">Total Fees</div><strong>{{ $hasTotalFees ? number_format($grossFees, 2) : '—' }}</strong></div></div>
+                    <div class="col-sm-6 col-xl-4"><div class="border rounded p-2 h-100"><div class="text-muted small">Discount{{ $customer->discount_code ? ' (' . $customer->discount_code . ')' : '' }}</div><strong>- {{ number_format($discountAmount, 2) }}</strong></div></div>
+                    <div class="col-sm-6 col-xl-4"><div class="border rounded p-2 h-100"><div class="text-muted small">Net Fees</div><strong>{{ $hasTotalFees ? number_format($netFees, 2) : '—' }}</strong></div></div>
+                    <div class="col-sm-6 col-xl-4"><div class="border rounded p-2 h-100"><div class="text-muted small">Received</div><strong>{{ number_format($feesTotal, 2) }}</strong></div></div>
+                    <div class="col-sm-6 col-xl-4"><div class="border rounded p-2 h-100"><div class="text-muted small">Remaining Due</div><strong class="{{ $hasTotalFees && $feesDue <= 0 ? 'text-success' : '' }}">{{ $hasTotalFees ? number_format($feesDue, 2) : '—' }}</strong></div></div>
+                </div>
                 <div class="table-responsive">
                     <table class="table table-sm table-hover mb-0 fees-table">
                         <thead>
                             <tr>
                                 <th>Purpose</th>
+                                <th>Payment Method</th>
                                 <th>Added By</th>
                                 <th>Date</th>
                                 <th class="text-end">Amount</th>
@@ -499,6 +524,7 @@
                             @php($isRefund = $fee->isRefund())
                             <tr class="{{ $isRefund ? 'fee-refund-row' : '' }}">
                                 <td>{{ $isRefund ? '- ' : '' }}{{ $fee->purpose }}</td>
+                                <td>{{ $fee->payment_method ? ucfirst($fee->payment_method) : '—' }}</td>
                                 <td>{{ optional($fee->user)->name ?? '--' }}</td>
                                 <td>{{ optional($fee->created_at)->format('d M Y') }}</td>
                                 <td class="text-end fw-semibold">
@@ -506,12 +532,12 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="text-center text-muted py-3">No fees added yet.</td></tr>
+                            <tr><td colspan="5" class="text-center text-muted py-3">No fees added yet.</td></tr>
                         @endforelse
                         </tbody>
                         <tfoot>
                             <tr>
-                                <th colspan="2">
+                                <th colspan="3">
                                     @if($canAddFees)
                                         <a href="{{ route('customers.fees.receipt', $customer) }}"
                                            target="_blank"

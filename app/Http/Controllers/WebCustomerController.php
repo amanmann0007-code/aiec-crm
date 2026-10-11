@@ -570,6 +570,7 @@ class WebCustomerController extends Controller
                 $feeQuery->latest('id');
             },
             'fees.user',
+            'discountCodeRecord',
             'specialRemarkAuthor',
             'documents.uploader',
             'followUps',

@@ -18,8 +18,13 @@ class WebCustomerFeeController extends Controller
     {
         $this->authorizeFeeEntry($customer);
 
-        $customer->load(['fees.user', 'counselor', 'telecaller']);
+        $customer->load(['fees.user', 'discountCodeRecord', 'counselor', 'telecaller']);
         $total = $customer->fees->sum(fn ($fee) => $fee->signedAmount());
+        $discountAmount = $customer->discountAmount();
+        $netFees = $customer->netFees();
+        $feesDue = $customer->feesDue();
+        $grossFees = (float) $customer->total_fees;
+        $hasTotalFees = $customer->total_fees !== null;
 
         $log = FeeReceiptLog::create([
             'customer_id' => $customer->id,
@@ -40,6 +45,11 @@ class WebCustomerFeeController extends Controller
             'fees' => $customer->fees,
             'receiptLog' => $log,
             'total' => $total,
+            'discountAmount' => $discountAmount,
+            'grossFees' => $grossFees,
+            'netFees' => $netFees,
+            'feesDue' => $feesDue,
+            'hasTotalFees' => $hasTotalFees,
         ]);
     }
 
@@ -50,6 +60,7 @@ class WebCustomerFeeController extends Controller
         $validated = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01', 'max:999999999.99'],
             'purpose' => ['required', 'string', 'max:255'],
+            'payment_method' => ['required', 'in:online,cash,cheque'],
         ]);
 
         $fee = DB::transaction(function () use ($customer, $validated) {
@@ -57,6 +68,7 @@ class WebCustomerFeeController extends Controller
                 'customer_id' => $customer->id,
                 'amount' => $validated['amount'],
                 'purpose' => trim($validated['purpose']),
+                'payment_method' => $validated['payment_method'],
                 'created_by' => Auth::id(),
             ]);
 
@@ -66,7 +78,7 @@ class WebCustomerFeeController extends Controller
             Remark::create([
                 'customer_id' => $customer->id,
                 'user_id' => Auth::id(),
-                'message' => "{$direction} added: {$signedAmount}\nPurpose: {$fee->purpose}",
+                'message' => "{$direction} added: {$signedAmount}\nPurpose: {$fee->purpose}\nPayment method: " . ucfirst($fee->payment_method),
             ]);
 
             return $fee;
@@ -76,7 +88,7 @@ class WebCustomerFeeController extends Controller
         ActivityLogger::log(
             Auth::id(),
             'ADD_CUSTOMER_FEE',
-            'Added ' . $direction . ' entry ' . number_format((float) $fee->amount, 2) . ' for ' . $customer->activitySummary() . ' (' . $fee->purpose . ')',
+            'Added ' . $direction . ' entry ' . number_format((float) $fee->amount, 2) . ' for ' . $customer->activitySummary() . ' (' . $fee->purpose . ', ' . $fee->payment_method . ')',
             $customer->id
         );
 

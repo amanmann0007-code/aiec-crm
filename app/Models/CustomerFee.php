@@ -13,6 +13,7 @@ class CustomerFee extends Model
         'customer_id',
         'amount',
         'purpose',
+        'payment_method',
         'created_by',
     ];
 

@@ -103,11 +103,14 @@
             <div class="fw-semibold">{{ $customer->name }}</div>
             <div class="receipt-meta">PID: {{ $customer->pid }}</div>
             <div class="receipt-meta">Phone: <span class="phone-highlight">{{ $customer->phone }}</span></div>
+            <div class="receipt-meta">Total Fees: {{ $hasTotalFees ? number_format($grossFees, 2) : '--' }}</div>
         </div>
         <div class="col-md-6">
             <div class="text-muted small">Case Details</div>
             <div class="receipt-meta">Duration: {{ $customer->duration_label ?? '--' }}</div>
             <div class="receipt-meta">Course Type: {{ $customer->visa_type ?? '--' }}</div>
+            <div class="receipt-meta">Discount{{ $customer->discount_code ? ' (' . $customer->discount_code . ')' : '' }}: {{ number_format($discountAmount, 2) }}</div>
+            <div class="receipt-meta">Net Fees: {{ $hasTotalFees ? number_format($netFees, 2) : '--' }}</div>
             <div class="receipt-meta">Counselor: {{ optional($customer->counselor)->name ?? '--' }}</div>
         </div>
     </div>
@@ -116,6 +119,7 @@
         <thead class="table-light">
             <tr>
                 <th>Purpose</th>
+                <th>Payment Method</th>
                 <th>Added By</th>
                 <th>Date</th>
                 <th class="text-end">Amount</th>
@@ -126,6 +130,7 @@
                 @php($isRefund = $fee->isRefund())
                 <tr>
                     <td>{{ $isRefund ? 'Refund - ' : '' }}{{ $fee->purpose }}</td>
+                    <td>{{ $fee->payment_method ? ucfirst($fee->payment_method) : '—' }}</td>
                     <td>{{ optional($fee->user)->name ?? '--' }}</td>
                     <td>{{ optional($fee->created_at)->format('d M Y') }}</td>
                     <td class="text-end {{ $isRefund ? 'amount-negative' : '' }}">
@@ -134,17 +139,21 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="4" class="text-center text-muted">No fees or refunds recorded.</td>
+                    <td colspan="5" class="text-center text-muted">No fees or refunds recorded.</td>
                 </tr>
             @endforelse
         </tbody>
         <tfoot>
+            <tr><th colspan="4" class="text-end">Total Fees</th><th class="text-end">{{ $hasTotalFees ? number_format($grossFees, 2) : '--' }}</th></tr>
+            <tr><th colspan="4" class="text-end">Discount</th><th class="text-end">- {{ number_format($discountAmount, 2) }}</th></tr>
+            <tr><th colspan="4" class="text-end">Net Fees</th><th class="text-end">{{ $hasTotalFees ? number_format($netFees, 2) : '--' }}</th></tr>
             <tr>
-                <th colspan="3" class="text-end receipt-total">Total</th>
+                <th colspan="4" class="text-end receipt-total">Total Received</th>
                 <th class="text-end receipt-total {{ $total < 0 ? 'amount-negative' : '' }}">
                     {{ $total < 0 ? '- ' : '' }}{{ number_format(abs((float) $total), 2) }}
                 </th>
             </tr>
+            <tr><th colspan="4" class="text-end receipt-total">Remaining Due</th><th class="text-end receipt-total">{{ $hasTotalFees ? number_format($feesDue, 2) : '--' }}</th></tr>
         </tfoot>
     </table>
 

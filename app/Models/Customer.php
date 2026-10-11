@@ -143,6 +143,33 @@ class Customer extends Model
         return $this->hasMany(CustomerFee::class);
     }
 
+    public function discountCodeRecord()
+    {
+        return $this->belongsTo(DiscountCode::class, 'discount_code', 'code');
+    }
+
+    public function discountAmount(): float
+    {
+        return (float) optional($this->discountCodeRecord)->discount_amount;
+    }
+
+    public function netFees(): float
+    {
+        return max(0, (float) $this->total_fees - $this->discountAmount());
+    }
+
+    public function feesPaidTotal(): float
+    {
+        return $this->fees->sum(function ($fee) {
+            return $fee->signedAmount();
+        });
+    }
+
+    public function feesDue(): float
+    {
+        return max(0, $this->netFees() - $this->feesPaidTotal());
+    }
+
     public function feeReceiptLogs()
     {
         return $this->hasMany(FeeReceiptLog::class);
