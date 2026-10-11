@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CustomerProcessStepController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DiscountCodeAdminController;
 use App\Http\Controllers\GoogleChatSettingsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProcessTimelineAdminController;
@@ -41,6 +42,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/users/{user}/edit', [UserAdminController::class, 'edit'])->name('users.edit')->middleware('role:admin,director');
     Route::put('/users/{user}', [UserAdminController::class, 'update'])->name('users.update')->middleware('role:admin,director');
     Route::put('/users/{user}/password', [UserAdminController::class, 'updatePassword'])->name('users.password')->middleware('role:admin,director');
+    Route::get('/discount-codes', [DiscountCodeAdminController::class, 'index'])->name('discount-codes.index')->middleware('role:admin');
+    Route::post('/discount-codes', [DiscountCodeAdminController::class, 'store'])->name('discount-codes.store')->middleware('role:admin');
+    Route::delete('/discount-codes/{discountCode}', [DiscountCodeAdminController::class, 'destroy'])->name('discount-codes.destroy')->middleware('role:admin');
     Route::get('/process-timelines', [ProcessTimelineAdminController::class, 'index'])->name('process-timelines.index')->middleware('role:admin');
     Route::post('/process-timelines', [ProcessTimelineAdminController::class, 'store'])->name('process-timelines.store')->middleware('role:admin');
     Route::post('/process-timelines/save', [ProcessTimelineAdminController::class, 'saveAll'])->name('process-timelines.save')->middleware('role:admin');

@@ -98,14 +98,6 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Total Fees</label>
-                                <input type="number" name="total_fees" min="0" step="0.01" class="form-control" value="{{ old('total_fees') }}">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Discount Code</label>
-                                <input name="discount_code" maxlength="100" class="form-control" value="{{ old('discount_code') }}">
-                            </div>
                         </div>
                     </div>
 
@@ -136,32 +128,6 @@
                         </div>
                     </div>
 
-                    <div class="border rounded-3 p-3 mb-3">
-                        <h6 class="mb-3 text-primary">English</h6>
-                        <div class="row g-3">
-                            <div class="col-md-4">
-                                <label class="form-label">English Test</label>
-                                <select name="english_test" id="english_test" class="form-select">
-                                    <option value="no" {{ old('english_test', 'no') == 'no' ? 'selected' : '' }}>No</option>
-                                    <option value="yes" {{ old('english_test') == 'yes' ? 'selected' : '' }}>Yes</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="row g-3 mt-1">
-                            <div class="col-12 d-none" id="english-wrap">
-                                <div class="row g-3 border rounded p-3 bg-light">
-                                    <div class="col-md-3"><label class="form-label">Test Type</label><input name="test_type" class="form-control" value="{{ old('test_type') }}"></div>
-                                    <div class="col-md-2"><label class="form-label">L</label><input name="listening" class="form-control" value="{{ old('listening') }}"></div>
-                                    <div class="col-md-2"><label class="form-label">R</label><input name="reading" class="form-control" value="{{ old('reading') }}"></div>
-                                    <div class="col-md-2"><label class="form-label">W</label><input name="writing" class="form-control" value="{{ old('writing') }}"></div>
-                                    <div class="col-md-2"><label class="form-label">S</label><input name="speaking" class="form-control" value="{{ old('speaking') }}"></div>
-                                    <div class="col-md-2"><label class="form-label">O</label><input name="overall" class="form-control" value="{{ old('overall') }}"></div>
-                                    <div class="col-md-3"><label class="form-label">Expiry</label><input type="date" name="test_expiry" class="form-control" value="{{ old('test_expiry') }}"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
                     <button type="submit" class="btn btn-primary">Submit Details</button>
                 </form>
             </div>
@@ -169,15 +135,3 @@
     </div>
 </div>
 @endsection
-
-@push('scripts')
-<script>
-const engTest = document.getElementById('english_test');
-const engWrap = document.getElementById('english-wrap');
-
-function toggleEnglish() { engWrap.classList.toggle('d-none', engTest.value !== 'yes'); }
-
-engTest.addEventListener('change', toggleEnglish);
-toggleEnglish();
-</script>
-@endpush

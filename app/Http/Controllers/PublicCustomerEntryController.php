@@ -37,8 +37,6 @@ class PublicCustomerEntryController extends Controller
             'phone' => ['required', 'string', 'max:30'],
             'email' => ['required', 'email', 'max:255'],
             'passport' => ['nullable', 'string', 'max:100'],
-            'total_fees' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
-            'discount_code' => ['nullable', 'string', 'max:100'],
             'dob' => ['nullable', 'date', 'before:today'],
             'gender' => ['nullable', Rule::in(config('crm.genders'))],
             'marital_status' => ['nullable', Rule::in(config('crm.marital_statuses'))],
@@ -50,17 +48,7 @@ class PublicCustomerEntryController extends Controller
             'score' => ['nullable', 'string', 'max:50'],
             'visa_type' => ['required', Rule::in(config('crm.course_types'))],
             'country' => ['required', Rule::in(config('crm.durations'))],
-            'english_test' => ['nullable', Rule::in(['yes', 'no'])],
-            'test_type' => ['nullable', 'string', 'max:255'],
-            'listening' => ['nullable', 'numeric'],
-            'reading' => ['nullable', 'numeric'],
-            'writing' => ['nullable', 'numeric'],
-            'speaking' => ['nullable', 'numeric'],
-            'overall' => ['nullable', 'numeric'],
-            'test_expiry' => ['nullable', 'date'],
         ]);
-
-        $validated['english_test'] = $validated['english_test'] ?? 'no';
 
         CustomerEntry::create($validated);
 

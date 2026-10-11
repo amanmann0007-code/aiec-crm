@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateCustomerRequest;
 use App\Mail\WelcomeMail;
 use App\Models\Customer;
 use App\Models\CustomerEntry;
+use App\Models\DiscountCode;
 use App\Models\CustomerProcessStep;
 use App\Models\CustomerRefusal;
 use App\Models\Notification;
@@ -22,6 +23,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class WebCustomerController extends Controller
 {
@@ -141,9 +143,10 @@ class WebCustomerController extends Controller
             $counselors->prepend(Auth::user());
         }
         $agents = User::where('role', 'agent')->where('status', 'active')->orderBy('name')->get();
+        $discountCodes = DiscountCode::available()->orderBy('discount_amount')->orderBy('code')->get();
         $qualifications = Qualification::active()->orderBy('name')->pluck('name');
 
-        return view('customers.create', compact('counselors', 'agents', 'qualifications', 'prefillLead', 'prefillEntry'));
+        return view('customers.create', compact('counselors', 'agents', 'discountCodes', 'qualifications', 'prefillLead', 'prefillEntry'));
     }
 
     public function createTelecaller()
@@ -206,6 +209,7 @@ class WebCustomerController extends Controller
         $customer = DB::transaction(function () use ($validated) {
             $leadId = $validated['lead_id'] ?? null;
             $entryId = $validated['entry_id'] ?? null;
+            $previousDiscountCode = null;
             $refusalCountries = $validated['refusal_countries'] ?? [];
             $customerFields = collect($validated)->except(['lead_id', 'entry_id', 'refusal_countries'])->all();
             $customerFields['status'] = 'assigned';
@@ -224,6 +228,7 @@ class WebCustomerController extends Controller
                     abort(404);
                 }
 
+                $previousDiscountCode = $customer->discount_code;
                 $customer->update($customerFields);
             } else {
                 $entry = null;
@@ -250,6 +255,8 @@ class WebCustomerController extends Controller
                     ]);
                 }
             }
+
+            $this->syncDiscountCode($customer, $previousDiscountCode, $customerFields['discount_code'] ?? null);
 
             $customer->refusals()->delete();
             if ($customerFields['previous_refusal'] === 'yes' && !empty($refusalCountries)) {
@@ -312,10 +319,15 @@ class WebCustomerController extends Controller
         }
         $telecallers = User::where('role', 'telecaller')->where('status', 'active')->get();
         $agents = User::where('role', 'agent')->where('status', 'active')->orderBy('name')->get();
+        $discountCodes = DiscountCode::whereNull('customer_id')
+            ->orWhere('customer_id', $customer->id)
+            ->orderBy('discount_amount')
+            ->orderBy('code')
+            ->get();
         $qualifications = Qualification::active()->orderBy('name')->pluck('name');
         $existingRefusalCountries = $customer->refusals()->pluck('country')->all();
 
-        return view('customers.edit', compact('customer', 'counselors', 'telecallers', 'agents', 'qualifications', 'existingRefusalCountries'));
+        return view('customers.edit', compact('customer', 'counselors', 'telecallers', 'agents', 'discountCodes', 'qualifications', 'existingRefusalCountries'));
     }
 
     public function update(UpdateCustomerRequest $request, Customer $customer)
@@ -352,8 +364,10 @@ class WebCustomerController extends Controller
 
             $before = $this->customerChangeSnapshot($customer, $customer->refusals()->pluck('country')->all());
             $customerFields = collect($validated)->except('refusal_countries')->all();
+            $previousDiscountCode = $customer->discount_code;
 
             $customer->update($customerFields);
+            $this->syncDiscountCode($customer, $previousDiscountCode, $customerFields['discount_code'] ?? null);
 
             $customer->refusals()->delete();
             if ($validated['previous_refusal'] === 'yes' && !empty($validated['refusal_countries'])) {
@@ -807,6 +821,55 @@ class WebCustomerController extends Controller
             ->merge($completedStages)
             ->unique()
             ->values();
+    }
+
+    private function syncDiscountCode(Customer $customer, ?string $previousCode, ?string $newCode): void
+    {
+        $previousCode = $previousCode !== null && trim($previousCode) !== '' ? trim($previousCode) : null;
+        $newCode = $newCode !== null && trim($newCode) !== '' ? trim($newCode) : null;
+
+        if ($previousCode === $newCode) {
+            if ($newCode === null) {
+                return;
+            }
+
+            $discountCode = DiscountCode::where('code', $newCode)->lockForUpdate()->first();
+            if (!$discountCode || ($discountCode->customer_id && (int) $discountCode->customer_id !== (int) $customer->id)) {
+                throw ValidationException::withMessages(['discount_code' => 'This discount code is already used or unavailable.']);
+            }
+
+            $discountCode->update([
+                'customer_id' => $customer->id,
+                'used_at' => $discountCode->used_at ?: now(),
+            ]);
+
+            return;
+        }
+
+        if ($previousCode !== null) {
+            $previousDiscount = DiscountCode::where('code', $previousCode)
+                ->where('customer_id', $customer->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($previousDiscount) {
+                $previousDiscount->update(['customer_id' => null, 'used_at' => null]);
+            }
+        }
+
+        if ($newCode === null) {
+            return;
+        }
+
+        $discountCode = DiscountCode::where('code', $newCode)->lockForUpdate()->first();
+        if (!$discountCode || ($discountCode->customer_id && (int) $discountCode->customer_id !== (int) $customer->id)) {
+            throw ValidationException::withMessages(['discount_code' => 'This discount code is already used or unavailable.']);
+        }
+
+        $discountCode->update([
+            'customer_id' => $customer->id,
+            'used_at' => now(),
+        ]);
     }
 
     private function customerChangeSnapshot(Customer $customer, array $refusalCountries): array

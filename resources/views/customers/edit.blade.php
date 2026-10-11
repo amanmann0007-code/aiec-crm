@@ -114,7 +114,13 @@
                     </div>
                     <div class="col-md-4">
                         <label class="form-label">Discount Code</label>
-                        <input name="discount_code" maxlength="100" class="form-control" value="{{ old('discount_code', $customer->discount_code) }}">
+                        <select name="discount_code" class="form-select @error('discount_code') is-invalid @enderror">
+                            <option value="">No discount</option>
+                            @foreach($discountCodes as $discountCode)
+                                <option value="{{ $discountCode->code }}" {{ old('discount_code', $customer->discount_code) === $discountCode->code ? 'selected' : '' }}>{{ $discountCode->code }} — {{ number_format((float) $discountCode->discount_amount, 2) }}</option>
+                            @endforeach
+                        </select>
+                        @error('discount_code')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                 </div>
             </div>

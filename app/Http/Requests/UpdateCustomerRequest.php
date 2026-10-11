@@ -51,6 +51,9 @@ class UpdateCustomerRequest extends FormRequest
         $isAgentSource = optional($this->user())->role === 'agent' || $this->input('source') === 'Agents';
         $assigneeRule = $isAgentSource ? 'nullable' : 'required_without:telecaller_id';
         $telecallerRule = $isAgentSource ? 'nullable' : 'required_without:assigned_counselor_id';
+        $discountCodeRule = Rule::exists('discount_codes', 'code')->where(function ($query) use ($customerId) {
+            $query->whereNull('customer_id')->orWhere('customer_id', $customerId);
+        });
 
         return [
             'name' => 'required|string|max:255',
@@ -58,7 +61,7 @@ class UpdateCustomerRequest extends FormRequest
             'email' => 'required|email|max:255',
             'passport' => 'nullable|string|max:100',
             'total_fees' => 'nullable|numeric|min:0|max:9999999999.99',
-            'discount_code' => 'nullable|string|max:100',
+            'discount_code' => ['nullable', 'string', 'max:100', $discountCodeRule],
             'dob' => 'nullable|date|before:today',
             'gender' => ['nullable', Rule::in(config('crm.genders'))],
             'marital_status' => ['nullable', Rule::in(config('crm.marital_statuses'))],
@@ -100,6 +103,7 @@ class UpdateCustomerRequest extends FormRequest
             'assigned_counselor_id.required_without' => 'Assign either a counselor or a telecaller.',
             'telecaller_id.required_without' => 'Assign either a counselor or a telecaller.',
             'agent_id.exists' => 'Select a valid active agent.',
+            'discount_code.exists' => 'This discount code is already used or unavailable.',
         ];
     }
 
