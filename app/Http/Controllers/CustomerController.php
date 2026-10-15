@@ -12,6 +12,7 @@ use App\Models\Notification;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\PidGenerator;
+use App\Support\CustomerProfileLock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -123,6 +124,8 @@ class CustomerController extends Controller
 
     public function uploadDocuments(Request $request, Customer $customer)
     {
+        CustomerProfileLock::assertEditable($customer);
+
         $request->validate([
             'documents' => 'required|array',
             'documents.*' => 'file|max:20480',
@@ -149,8 +152,12 @@ class CustomerController extends Controller
             abort(403, 'Only admin can delete documents.');
         }
 
-        Storage::disk('public')->delete($document->file_path);
         $customer = $document->customer;
+        if ($customer) {
+            CustomerProfileLock::assertEditable($customer);
+        }
+
+        Storage::disk('public')->delete($document->file_path);
         ActivityLogger::log(
             $request->user()->id,
             'DELETE_DOCUMENT',

@@ -7,10 +7,13 @@ use App\Models\Notification;
 use App\Models\Remark;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\CertificateIssuer;
 use App\Services\FollowUpService;
 use App\Services\GoogleChatNotifier;
 use App\Services\RemarkTagService;
+use App\Support\CustomerProfileLock;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
@@ -19,6 +22,7 @@ class WebRemarkController extends Controller
     public function storeReminder(Request $request, Customer $customer)
     {
         $this->authorizeCustomerAccess($customer);
+        CustomerProfileLock::assertEditable($customer);
 
         $validated = $request->validate([
             'hours' => ['required', 'integer', Rule::in([1, 2, 3, 4, 5])],
@@ -40,12 +44,18 @@ class WebRemarkController extends Controller
 
     public function store(Request $request, Customer $customer)
     {
+        $this->authorizeCustomerAccess($customer);
+        CustomerProfileLock::assertEditable($customer);
+
         $remarkStatusOptions = $this->remarkStatusOptions();
+        $isCompleting = $request->input('status_update') === 'completed';
 
         $validated = $request->validate([
             'message' => 'required|string',
             'status_update' => ['required', Rule::in($remarkStatusOptions)],
             'follow_up_date' => 'nullable|date',
+            'course_completed_date' => [$isCompleting ? 'required' : 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'grade' => [$isCompleting ? 'required' : 'nullable', Rule::in(config('crm.certificate_grades', []))],
             'tagged_user_ids' => 'nullable|array',
             'tagged_user_ids.*' => 'exists:users,id',
         ]);
@@ -66,38 +76,53 @@ class WebRemarkController extends Controller
             }
         }
 
-        $status = $validated['status_update'] ?? '';
+        $status = $validated['status_update'];
         $requiresFollowUp = config('crm.statuses_requiring_follow_up', []);
         $noFollowUp = config('crm.statuses_no_follow_up', []);
 
         if (in_array($status, $noFollowUp, true)) {
             $validated['follow_up_date'] = null;
-            $customer->followUps()
-                ->where('status', 'pending')
-                ->update(['status' => 'done']);
         } elseif (in_array($status, $requiresFollowUp, true) && empty($validated['follow_up_date'])) {
             return back()->withErrors(['follow_up_date' => 'Follow-up date is required for this status.'])->withInput();
         }
 
-        $remark = Remark::create([
-            'customer_id' => $customer->id,
-            'user_id' => Auth::id(),
-            'message' => $validated['message'],
-            'status_update' => $validated['status_update'] ?? null,
-            'follow_up_date' => $validated['follow_up_date'] ?? null,
-        ]);
+        [$remark, $certificate] = DB::transaction(function () use ($customer, $validated, $status, $noFollowUp) {
+            $lockedCustomer = Customer::whereKey($customer->id)->lockForUpdate()->firstOrFail();
+            CustomerProfileLock::assertEditable($lockedCustomer);
 
-        if (!empty($validated['status_update'])) {
-            $customer->update(['status' => $validated['status_update']]);
-        }
+            $certificate = null;
+            if ($status === 'completed') {
+                $certificate = CertificateIssuer::issue(
+                    $lockedCustomer,
+                    $validated['course_completed_date'],
+                    $validated['grade'],
+                    Auth::user()
+                );
+            } else {
+                $lockedCustomer->update(['status' => $status]);
+                if (in_array($status, $noFollowUp, true)) {
+                    $lockedCustomer->followUps()->where('status', 'pending')->update(['status' => 'done']);
+                }
+            }
 
-        if (!empty($validated['follow_up_date'])) {
-            FollowUpService::setNextForCustomer(
-                $customer->id,
-                $validated['follow_up_date'],
-                $customer->assigned_counselor_id ?: ($customer->telecaller_id ?: Auth::id())
-            );
-        }
+            $remark = Remark::create([
+                'customer_id' => $lockedCustomer->id,
+                'user_id' => Auth::id(),
+                'message' => $validated['message'],
+                'status_update' => $status,
+                'follow_up_date' => $validated['follow_up_date'] ?? null,
+            ]);
+
+            if (!empty($validated['follow_up_date'])) {
+                FollowUpService::setNextForCustomer(
+                    $lockedCustomer->id,
+                    $validated['follow_up_date'],
+                    $lockedCustomer->assigned_counselor_id ?: ($lockedCustomer->telecaller_id ?: Auth::id())
+                );
+            }
+
+            return [$remark, $certificate];
+        });
 
         RemarkTagService::process(
             $remark,
@@ -115,6 +140,17 @@ class WebRemarkController extends Controller
         ), 'remarks');
 
         ActivityLogger::forCustomer(Auth::id(), 'REMARK', $customer, 'added remark');
+
+        if ($certificate) {
+            ActivityLogger::log(
+                Auth::id(),
+                'ISSUE_CERTIFICATE',
+                'Issued certificate ' . $certificate->certificate_number . ' to ' . $certificate->candidate_name,
+                $customer->id
+            );
+
+            return redirect()->route('customers.show', $customer)->with('success', 'Certificate ' . $certificate->certificate_number . ' issued and the candidate profile is now locked.');
+        }
 
         return back()->with('success', 'Remark added.');
     }

@@ -8,6 +8,7 @@ use App\Services\ActivityLogger;
 use App\Services\FollowUpService;
 use App\Services\GoogleChatNotifier;
 use App\Services\RemarkTagService;
+use App\Support\CustomerProfileLock;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -15,7 +16,8 @@ class RemarkController extends Controller
 {
     public function store(Request $request, Customer $customer)
     {
-        $remarkStatusOptions = config('crm.remark_statuses', []);
+        CustomerProfileLock::assertEditable($customer);
+        $remarkStatusOptions = array_values(array_diff(config('crm.remark_statuses', []), ['completed']));
 
         $validated = $request->validate([
             'message' => 'required|string',

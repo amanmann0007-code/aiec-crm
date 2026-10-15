@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DiscountCodeAdminController;
 use App\Http\Controllers\ExpenseController;
@@ -24,6 +25,8 @@ Route::get('/', [AuthController::class, 'home']);
 Route::get('/customer-entry', [PublicCustomerEntryController::class, 'create'])->name('public.customer-entry.create');
 Route::post('/customer-entry', [PublicCustomerEntryController::class, 'store'])->name('public.customer-entry.store');
 Route::get('/customer-entry/thanks', [PublicCustomerEntryController::class, 'thanks'])->name('public.customer-entry.thanks');
+Route::get('/verify/{certificateNumber}', [CertificateController::class, 'verify'])->name('certificates.verify');
+Route::get('/certificate/{certificateNumber}', [CertificateController::class, 'show'])->name('certificates.show');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

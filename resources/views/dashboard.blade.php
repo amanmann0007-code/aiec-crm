@@ -12,6 +12,7 @@
             'assigned' => 'bg-primary',
             'interested' => 'bg-success',
             'registered' => 'bg-info text-dark',
+            'completed' => 'bg-success',
             'arranging fees' => 'bg-warning text-dark',
             'dropped course' => 'bg-dark',
             'pursuing ielts/pte' => 'bg-info text-dark',

@@ -14,6 +14,7 @@ use App\Models\Notification;
 use App\Models\Qualification;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Support\CustomerProfileLock;
 use App\Services\PidGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -298,6 +299,7 @@ class WebCustomerController extends Controller
     public function edit(Customer $customer)
     {
         $this->authorizeCustomer($customer);
+        CustomerProfileLock::assertEditable($customer);
 
         $counselors = User::where('role', 'counselor')->where('status', 'active')->get();
         if (Auth::user()->role === 'admin' && !$counselors->contains('id', Auth::id())) {
@@ -319,6 +321,7 @@ class WebCustomerController extends Controller
     public function update(UpdateCustomerRequest $request, Customer $customer)
     {
         $this->authorizeCustomer($customer);
+        CustomerProfileLock::assertEditable($customer);
 
         $validated = $request->validated();
 
@@ -394,6 +397,7 @@ class WebCustomerController extends Controller
     public function updateCourseDates(Request $request, Customer $customer)
     {
         $this->authorizeCourseDates($customer);
+        CustomerProfileLock::assertEditable($customer);
 
         $validated = $request->validate([
             'course_start_date' => ['nullable', 'date_format:Y-m-d'],
@@ -429,6 +433,7 @@ class WebCustomerController extends Controller
     public function updateAgentCommercial(Request $request, Customer $customer)
     {
         $this->authorizeAgentCommercialAccess($customer);
+        CustomerProfileLock::assertEditable($customer);
 
         $validated = $request->validate([
             'visa_duration' => ['nullable', 'string', 'max:120'],
@@ -509,6 +514,7 @@ class WebCustomerController extends Controller
             'discountCodeRecord',
             'documents.uploader',
             'followUps',
+            'certificate',
         ];
 
         if (Auth::user()->role === 'admin') {
@@ -517,6 +523,8 @@ class WebCustomerController extends Controller
         }
 
         $customer->load($relations);
+        $certificate = $customer->certificate;
+        $profileLocked = (bool) $customer->certificate_issued_at || (bool) $certificate;
 
         $activityLogs = Auth::user()->role === 'admin' ? $customer->activityLogs : collect();
         $isAssignedAgent = Auth::user()->role === 'agent' && $this->agentHasAccess($customer);
@@ -542,6 +550,8 @@ class WebCustomerController extends Controller
 
         return view('customers.show', compact(
             'customer',
+            'certificate',
+            'profileLocked',
             'activityLogs',
             'isAssignedAgent',
             'canAddFees',

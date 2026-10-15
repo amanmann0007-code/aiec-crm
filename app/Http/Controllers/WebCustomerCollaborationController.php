@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Models\Notification;
 use App\Models\User;
+use App\Support\CustomerProfileLock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,7 @@ class WebCustomerCollaborationController extends Controller
     public function store(Request $request, Customer $customer)
     {
         $this->authorizeAgentAccess($customer);
+        CustomerProfileLock::assertEditable($customer);
 
         $validated = $request->validate([
             'agent_id' => [

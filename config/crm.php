@@ -115,6 +115,7 @@ return [
 
     'statuses_no_follow_up' => [
         'dropped course',
+        'completed',
         // Keep retired terminal states quiet for existing records.
         'not eligible',
         'jfi',
@@ -135,8 +136,11 @@ return [
         'registered',
         'arranging fees',
         'dropped course',
+        'completed',
         'will visit',
     ],
+
+    'certificate_grades' => ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C'],
 
     'visiting_client_statuses' => [
         'will visit',

@@ -8,6 +8,7 @@ use App\Models\CustomerFee;
 use App\Models\Notification;
 use App\Models\Remark;
 use App\Services\ActivityLogger;
+use App\Support\CustomerProfileLock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -56,6 +57,7 @@ class WebCustomerFeeController extends Controller
     public function store(Request $request, Customer $customer)
     {
         $this->authorizeFeeEntry($customer);
+        CustomerProfileLock::assertEditable($customer);
 
         $validated = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01', 'max:999999999.99'],

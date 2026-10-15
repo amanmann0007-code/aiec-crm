@@ -32,6 +32,7 @@ class Customer extends Model
         'intake_year',
         'course_start_date',
         'course_end_date',
+        'certificate_issued_at',
         'country',
         'source',
         'reference_name',
@@ -67,6 +68,7 @@ class Customer extends Model
         'visit_date' => 'date',
         'course_start_date' => 'date',
         'course_end_date' => 'date',
+        'certificate_issued_at' => 'datetime',
         'special_remark_at' => 'datetime',
         'actual_cost' => 'decimal:2',
         'b2b_cost' => 'decimal:2',
@@ -197,5 +199,19 @@ class Customer extends Model
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function certificate()
+    {
+        return $this->hasOne(Certificate::class);
+    }
+
+    protected static function booted()
+    {
+        static::updating(function (Customer $customer) {
+            if ($customer->getOriginal('certificate_issued_at') && $customer->isDirty()) {
+                abort(423, 'This candidate profile is locked because a certificate has been issued.');
+            }
+        });
     }
 }

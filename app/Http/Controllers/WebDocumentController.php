@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Models\Document;
 use App\Services\ActivityLogger;
+use App\Support\CustomerProfileLock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -14,6 +15,7 @@ class WebDocumentController extends Controller
     public function store(Request $request, Customer $customer)
     {
         $this->authorizeCustomerAccess($customer);
+        CustomerProfileLock::assertEditable($customer);
 
         $request->validate([
             'document_name' => ['required', 'string', 'max:255'],
@@ -61,6 +63,9 @@ class WebDocumentController extends Controller
         }
 
         $customer = $document->customer;
+        if ($customer) {
+            CustomerProfileLock::assertEditable($customer);
+        }
         Storage::disk('public')->delete($document->file_path);
         ActivityLogger::log(
             Auth::id(),

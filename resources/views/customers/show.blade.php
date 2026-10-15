@@ -3,12 +3,20 @@
 @section('page-title', $customer->pid . ' — ' . $customer->name . ' — ' . $customer->duration_label . ' — ' . $customer->visa_type . ' — ' . optional($customer->counselor)->name . ' — ' . optional($customer->telecaller)->name)
 
 @section('content')
+@if($profileLocked)
+    <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span><strong>Profile locked:</strong> a digitally signed completion certificate has been issued.</span>
+        @if($certificate)
+            <a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" href="{{ route('certificates.show', $certificate->certificate_number) }}">View / print certificate {{ $certificate->certificate_number }}</a>
+        @endif
+    </div>
+@endif
 <div class="row g-4">
     <div class="col-lg-4">
         <div class="card shadow-sm">
             <div class="card-header">Customer Info</div>
             <div class="card-body small">
-                @if(in_array(auth()->user()->role, ['admin', 'counselor', 'director'], true) || ($isAssignedAgent ?? false))
+                @if(!$profileLocked && (in_array(auth()->user()->role, ['admin', 'counselor', 'director'], true) || ($isAssignedAgent ?? false)))
                     <div class="mb-2">
                         <a href="{{ route('customers.edit', $customer) }}" class="btn btn-sm btn-outline-primary">Edit Customer</a>
                     </div>
@@ -33,6 +41,11 @@
                 <p><strong>Total Fees:</strong> {{ $customer->total_fees !== null ? number_format((float) $customer->total_fees, 2) : '—' }}</p>
                 <p><strong>Discount Code:</strong> {{ $customer->discount_code ?? '—' }}</p>
                 <p><strong>Status:</strong> <span class="badge bg-primary" id="customer-status-badge">{{ ucwords($customer->status) }}</span></p>
+                @if($certificate)
+                    <p><strong>Certificate:</strong> {{ $certificate->certificate_number }}</p>
+                    <p><strong>Grade:</strong> {{ $certificate->grade }}</p>
+                    <p><strong>Completed:</strong> {{ $certificate->course_completed_date->format('d M Y') }}</p>
+                @endif
                 @if(auth()->user()->role !== 'agent')
                 <p><strong>Counselor:</strong> {{ optional($customer->counselor)->name ?? '—' }}</p>
                 <p><strong>Telecaller:</strong> {{ optional($customer->telecaller)->name ?? '—' }}</p>
@@ -57,7 +70,7 @@
             <div class="card-header">Agent Commercial Details</div>
             <div class="card-body">
                 <p><strong>Agent:</strong> {{ optional($customer->agent)->name ?? '--' }}</p>
-                @if($canManageAgentCommercial)
+                @if($canManageAgentCommercial && !$profileLocked)
                     <form method="POST" action="{{ route('customers.agent-commercial.update', $customer) }}" enctype="multipart/form-data">
                         @csrf
                         <div class="mb-2">
@@ -132,7 +145,7 @@
                 @else
                     <div class="text-muted small mb-3">No other agents are collaborating on this case.</div>
                 @endif
-                @if($canManageCollaboration)
+                @if($canManageCollaboration && !$profileLocked)
                     <form method="POST" action="{{ route('customers.collaborations.store', $customer) }}" class="row g-2 align-items-end">
                         @csrf
                         <div class="col-md-8">
@@ -173,7 +186,7 @@
                     <div class="text-muted small mb-3">No course dates set.</div>
                 @endif
 
-                @if($canManageCourseDates)
+                @if($canManageCourseDates && !$profileLocked)
                     <form method="POST" action="{{ route('customers.course-dates.update', $customer) }}" class="intake-form">
                         @csrf
                         <input type="hidden" id="course-duration-months" value="{{ $courseDurationMonths ?: '' }}">
@@ -202,6 +215,7 @@
         <div class="card shadow-sm mt-3">
             <div class="card-header">Documents</div>
             <div class="card-body">
+                @if(!$profileLocked)
                 <form method="POST" action="{{ route('customers.documents.store', $customer) }}" enctype="multipart/form-data">
                     @csrf
                     <div class="mb-2">
@@ -220,11 +234,12 @@
                     @error('documents.*')<div class="text-danger small mb-2">{{ $message }}</div>@enderror
                     <button class="btn btn-sm btn-outline-primary">Upload</button>
                 </form>
+                @endif
                 <ul class="list-group list-group-flush mt-3">
                     @forelse($customer->documents as $doc)
                         <li class="list-group-item d-flex justify-content-between align-items-center px-0">
                             <a href="{{ route('documents.show', $doc) }}" target="_blank">{{ $doc->document_name }}</a>
-                            @if(auth()->user()->role === 'admin')
+                            @if(auth()->user()->role === 'admin' && !$profileLocked)
                                 <form method="POST" action="{{ route('documents.destroy', $doc) }}" onsubmit="return confirm('Delete?')">
                                     @csrf @method('DELETE')
                                     <button class="btn btn-sm btn-outline-danger">Delete</button>
@@ -271,6 +286,7 @@
                         <p class="text-muted mb-0">No remarks yet.</p>
                     @endforelse
                 </div>
+                @if(!$profileLocked)
                 <form method="POST" action="{{ route('customers.remarks.store', $customer) }}" id="remark-form">
                     @csrf
                     <div class="mb-2 mention-wrap">
@@ -292,7 +308,7 @@
                             </select>
                             <small class="field-hint text-muted" aria-hidden="true">&nbsp;</small>
                         </div>
-                        <div class="remark-col remark-col-followup">
+                        <div class="remark-col remark-col-followup" id="follow-up-field-wrap">
                             <label for="follow_up_date" class="form-label small">Next follow up</label>
                             <input type="date" name="follow_up_date" id="follow_up_date" class="form-control remark-field-input"
                                    value="{{ old('follow_up_date', now()->addDay()->format('Y-m-d')) }}">
@@ -304,7 +320,37 @@
                             <small class="field-hint text-muted" aria-hidden="true">&nbsp;</small>
                         </div>
                     </div>
+                    <div id="completion-fields" class="row g-2 mt-2 d-none">
+                        <div class="col-md-4">
+                            <label for="course_completed_date" class="form-label small">Course completed date *</label>
+                            <input type="date" name="course_completed_date" id="course_completed_date" class="form-control @error('course_completed_date') is-invalid @enderror" value="{{ old('course_completed_date') }}" max="{{ now()->toDateString() }}" @if($customer->course_start_date) min="{{ $customer->course_start_date->format('Y-m-d') }}" @endif>
+                            @error('course_completed_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="col-md-4">
+                            <label for="grade" class="form-label small">Grade *</label>
+                            <select name="grade" id="grade" class="form-select @error('grade') is-invalid @enderror">
+                                <option value="">Select grade</option>
+                                @foreach(config('crm.certificate_grades', []) as $grade)
+                                    <option value="{{ $grade }}" {{ old('grade') === $grade ? 'selected' : '' }}>{{ $grade }}</option>
+                                @endforeach
+                            </select>
+                            @error('grade')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="col-md-4">
+                            <label for="certificate-number-preview" class="form-label small">Certificate number</label>
+                            <input type="text" id="certificate-number-preview" class="form-control" value="Generated automatically on issue" readonly>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="certificate-issued-by" class="form-label small">Issued by</label>
+                            <input type="text" id="certificate-issued-by" class="form-control" value="Amandeep Singh" readonly>
+                        </div>
+                        @if(!$customer->father_spouse_name || !$customer->course_start_date || !$customer->gender)
+                            <div class="col-12"><div class="alert alert-warning py-2 mb-0">Before issuing a certificate, the candidate profile needs a gender, father name, and course start date.</div></div>
+                        @endif
+                    </div>
                 </form>
+                @endif
+                @if(!$profileLocked)
                 <div class="d-flex align-items-center gap-2 mt-3">
                     <button type="button" class="btn btn-sm btn-outline-warning" id="show-reminder-options">
                         <i class="bi bi-alarm"></i> Remind
@@ -320,13 +366,14 @@
                         <button type="submit" class="btn btn-sm btn-warning">Set reminder</button>
                     </form>
                 </div>
+                @endif
             </div>
         </div>
 
         <div class="card shadow-sm mb-3">
             <div class="card-header">Fees</div>
             <div class="card-body">
-                @if($canAddFees)
+                @if($canAddFees && !$profileLocked)
                     <form method="POST" action="{{ route('customers.fees.store', $customer) }}" class="fees-entry-form mb-3">
                         @csrf
                         <div class="fees-entry-field">
@@ -639,6 +686,10 @@ document.addEventListener('DOMContentLoaded', function () {
     const statusSelect = document.getElementById('status_update');
     const followUpInput = document.getElementById('follow_up_date');
     const followUpHint = document.getElementById('follow-up-hint');
+    const followUpWrap = document.getElementById('follow-up-field-wrap');
+    const completionFields = document.getElementById('completion-fields');
+    const completionDate = document.getElementById('course_completed_date');
+    const completionGrade = document.getElementById('grade');
     const courseStartDate = document.getElementById('course_start_date');
     const courseEndDate = document.getElementById('course_end_date');
     const courseDurationMonths = Number(document.getElementById('course-duration-months')?.value || 0);
@@ -658,26 +709,43 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!statusSelect || !followUpInput) return;
 
         const status = statusSelect.value;
+        const isCompleting = status === 'completed';
         const isRequired = requiresFollowUp.includes(status);
         const isOptional = !status || noFollowUp.includes(status);
+
+        if (followUpWrap) followUpWrap.classList.toggle('d-none', isCompleting);
+        if (completionFields) completionFields.classList.toggle('d-none', !isCompleting);
+
+        if (isCompleting) {
+            followUpInput.value = '';
+            followUpInput.required = false;
+            followUpInput.disabled = true;
+            if (completionDate) completionDate.required = true;
+            if (completionGrade) completionGrade.required = true;
+            if (followUpHint) followUpHint.textContent = 'Not required when issuing a certificate';
+            return;
+        }
+
+        if (completionDate) completionDate.required = false;
+        if (completionGrade) completionGrade.required = false;
 
         followUpInput.required = isRequired;
 
         if (noFollowUp.includes(status)) {
             followUpInput.value = '';
             followUpInput.disabled = true;
-            followUpHint.textContent = 'Not required for this status';
+            if (followUpHint) followUpHint.textContent = 'Not required for this status';
         } else {
             followUpInput.disabled = false;
             if (!followUpInput.value) {
                 followUpInput.value = tomorrowDefault;
             }
             if (isRequired) {
-                followUpHint.textContent = 'Required for this status';
+                if (followUpHint) followUpHint.textContent = 'Required for this status';
             } else if (isOptional) {
-                followUpHint.textContent = 'Date only — defaults to tomorrow';
+                if (followUpHint) followUpHint.textContent = 'Date only — defaults to tomorrow';
             } else {
-                followUpHint.textContent = 'Date only — defaults to tomorrow';
+                if (followUpHint) followUpHint.textContent = 'Date only — defaults to tomorrow';
             }
         }
     }
