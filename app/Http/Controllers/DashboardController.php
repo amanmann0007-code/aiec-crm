@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Customer;
 use App\Models\CustomerFee;
+use App\Models\Expense;
 use App\Models\FollowUp;
 use App\Models\User;
 use Carbon\Carbon;
@@ -77,6 +78,27 @@ class DashboardController extends Controller
                 ->sum('amount');
             $feeStats['net'] = $feeStats['collected'] - $feeStats['refunds'];
         }
+
+        $expenseQuery = Expense::query()
+            ->whereBetween('expense_date', [$fromDate->toDateString(), $toDate->toDateString()]);
+        if ($isSuperAdmin && $selectedUser) {
+            $expenseQuery->where('created_by', $selectedUser->id);
+        }
+        $expenseStats = [
+            'total' => (float) (clone $expenseQuery)->sum('amount'),
+            'count' => (int) (clone $expenseQuery)->count(),
+        ];
+        $expenseCategoryTotals = (clone $expenseQuery)
+            ->selectRaw('category, SUM(amount) as total')
+            ->groupBy('category')
+            ->orderByDesc('total')
+            ->get();
+        $recentExpenses = (clone $expenseQuery)
+            ->with('user')
+            ->orderByDesc('expense_date')
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get();
 
         $quickReports = [
             'last_7' => $this->periodReport($user, 7, $selectedUser),
@@ -169,6 +191,9 @@ class DashboardController extends Controller
             'selectedUserId',
             'userFilterOptions',
             'feeStats',
+            'expenseStats',
+            'expenseCategoryTotals',
+            'recentExpenses',
             'leadStatusCounts',
             'sourceCounts',
             'canViewAgentCaseReport',

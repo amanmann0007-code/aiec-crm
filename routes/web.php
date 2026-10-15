@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DiscountCodeAdminController;
+use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\GoogleChatSettingsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PublicCustomerEntryController;
@@ -32,6 +33,8 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
+    Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
 
     Route::get('/search/customers', [SearchController::class, 'customers'])->name('search.customers');
     Route::get('/users/mention-search', [UserMentionController::class, 'search'])->name('users.mention-search');

@@ -221,6 +221,58 @@
 </div>
 @endif
 
+<div class="card shadow-sm mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span class="fw-semibold">Expense report</span>
+        <div class="d-flex align-items-center gap-3">
+            <span class="text-muted small">{{ $fromDate->format('d M Y') }} - {{ $toDate->format('d M Y') }}</span>
+            <a href="{{ route('expenses.index') }}" class="btn btn-sm btn-outline-primary">Manage expenses</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <div class="border rounded p-3 h-100">
+                    <div class="small text-muted">Total expenses</div>
+                    <div class="fs-4 fw-bold">{{ number_format($expenseStats['total'], 2) }}</div>
+                    <div class="small text-muted">{{ $expenseStats['count'] }} entries</div>
+                </div>
+            </div>
+            <div class="col-md-8">
+                <div class="border rounded p-3 h-100">
+                    <div class="small text-muted mb-2">By category</div>
+                    @if($expenseCategoryTotals->isNotEmpty())
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach($expenseCategoryTotals as $categoryTotal)
+                                <span class="badge bg-light text-dark border">{{ $categoryTotal->category }}: {{ number_format((float) $categoryTotal->total, 2) }}</span>
+                            @endforeach
+                        </div>
+                    @else
+                        <span class="text-muted">No expenses in this date range.</span>
+                    @endif
+                </div>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead><tr><th>Date</th><th>Category</th><th>Entered by</th><th class="text-end">Amount</th></tr></thead>
+                <tbody>
+                    @forelse($recentExpenses as $expense)
+                        <tr>
+                            <td>{{ $expense->expense_date->format('d M Y') }}</td>
+                            <td>{{ $expense->category }}</td>
+                            <td>{{ optional($expense->user)->name ?? 'Former user' }}</td>
+                            <td class="text-end">{{ number_format((float) $expense->amount, 2) }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="text-center text-muted py-3">No expenses in this date range.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
 @if($canViewAgentCaseReport ?? false)
 <div class="row g-4 mb-4">
     <div class="col-12">

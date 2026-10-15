@@ -302,6 +302,7 @@
         <div class="sidebar-crm-label">Menu</div>
         <nav class="d-flex flex-column gap-1">
             <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">Report</a>
+            <a href="{{ route('expenses.index') }}" class="{{ request()->routeIs('expenses.*') ? 'active' : '' }}">Expenses</a>
             @if(in_array(auth()->user()->role, ['receptionist', 'telecaller'], true))
                 <a href="{{ route('visiting-clients.index') }}" class="sidebar-link-with-badge {{ request()->routeIs('visiting-clients.*') ? 'active' : '' }}">
                     <span>Visiting Client</span>

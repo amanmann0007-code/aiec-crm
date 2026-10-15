@@ -89,6 +89,22 @@ return [
         range(1, 12)
     ),
 
+    'expense_categories' => [
+        'Bills & Utilities',
+        'Construction',
+        'Electronics',
+        'Fuel',
+        'Food & Groceries',
+        'Marketing',
+        'Medical',
+        'Stationary',
+        'Salary',
+        'Transportation',
+        'Travel',
+        'Clothes & Fashion',
+        'Misc',
+    ],
+
     'statuses_requiring_follow_up' => [
         'interested',
         'wv again',
