@@ -13,6 +13,9 @@ class Expense extends Model
         'expense_date',
         'amount',
         'category',
+        'remarks',
+        'attachment_path',
+        'attachment_name',
         'created_by',
     ];
 

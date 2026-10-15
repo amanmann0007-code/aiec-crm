@@ -255,17 +255,22 @@
         </div>
         <div class="table-responsive">
             <table class="table table-sm table-hover align-middle mb-0">
-                <thead><tr><th>Date</th><th>Category</th><th>Entered by</th><th class="text-end">Amount</th></tr></thead>
+                <thead><tr><th>Date</th><th>Category</th><th>Remarks / file</th><th>Entered by</th><th class="text-end">Amount</th></tr></thead>
                 <tbody>
                     @forelse($recentExpenses as $expense)
                         <tr>
                             <td>{{ $expense->expense_date->format('d M Y') }}</td>
                             <td>{{ $expense->category }}</td>
+                            <td>
+                                @if($expense->remarks)<div class="text-break">{{ $expense->remarks }}</div>@endif
+                                @if($expense->attachment_path)<a href="{{ route('expenses.attachment', $expense) }}" target="_blank" rel="noopener">{{ $expense->attachment_name ?: 'View attachment' }}</a>@endif
+                                @if(!$expense->remarks && !$expense->attachment_path)<span class="text-muted">—</span>@endif
+                            </td>
                             <td>{{ optional($expense->user)->name ?? 'Former user' }}</td>
                             <td class="text-end">{{ number_format((float) $expense->amount, 2) }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="text-center text-muted py-3">No expenses in this date range.</td></tr>
+                        <tr><td colspan="5" class="text-center text-muted py-3">No expenses in this date range.</td></tr>
                     @endforelse
                 </tbody>
             </table>

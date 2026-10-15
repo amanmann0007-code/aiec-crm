@@ -3,13 +3,20 @@
 @section('title', 'Expenses')
 @section('page-title', 'Expenses')
 
+@push('styles')
+<style>
+    .expense-upload-zone { border: 2px dashed #b8c2cf; border-radius: .5rem; padding: 1rem; text-align: center; cursor: pointer; transition: background-color .15s, border-color .15s; }
+    .expense-upload-zone:hover, .expense-upload-zone.is-dragging { border-color: #1a4d8f; background: #f0f6ff; }
+</style>
+@endpush
+
 @section('content')
 <div class="row g-4">
     <div class="col-xl-4">
         <div class="card shadow-sm">
             <div class="card-header fw-semibold">Record an expense</div>
             <div class="card-body">
-                <form method="POST" action="{{ route('expenses.store') }}">
+                <form method="POST" action="{{ route('expenses.store') }}" enctype="multipart/form-data">
                     @csrf
                     <div class="mb-3">
                         <label for="expense_date" class="form-label">Date *</label>
@@ -30,6 +37,21 @@
                             @endforeach
                         </select>
                         @error('category')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="mb-3">
+                        <label for="remarks" class="form-label">Remarks</label>
+                        <textarea id="remarks" name="remarks" class="form-control @error('remarks') is-invalid @enderror" rows="3" maxlength="5000">{{ old('remarks') }}</textarea>
+                        @error('remarks')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="attachment">Attachment <span class="text-muted fw-normal">(optional)</span></label>
+                        <input type="file" id="attachment" name="attachment" class="visually-hidden @error('attachment') is-invalid @enderror" accept=".pdf,.png,.heic,.webp,.jpg,.jpeg,application/pdf,image/png,image/heic,image/webp,image/jpeg">
+                        <div id="expense-upload-zone" class="expense-upload-zone" role="button" tabindex="0" aria-controls="attachment">
+                            <div class="fw-semibold">Drop a file here or click to browse</div>
+                            <div class="small text-muted mt-1">PDF, PNG, HEIC, WEBP, JPG, JPEG · up to 20 MB</div>
+                            <div id="expense-file-name" class="small text-primary mt-2">No file selected</div>
+                        </div>
+                        @error('attachment')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
                     <button type="submit" class="btn btn-primary w-100">Save expense</button>
                 </form>
@@ -65,17 +87,22 @@
             <div class="card-header fw-semibold">Expense entries</div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
-                    <thead><tr><th>Date</th><th>Category</th><th>Entered by</th><th class="text-end">Amount</th></tr></thead>
+                    <thead><tr><th>Date</th><th>Category</th><th>Remarks / file</th><th>Entered by</th><th class="text-end">Amount</th></tr></thead>
                     <tbody>
                         @forelse($expenses as $expense)
                             <tr>
                                 <td>{{ $expense->expense_date->format('d M Y') }}</td>
                                 <td>{{ $expense->category }}</td>
+                                <td>
+                                    @if($expense->remarks)<div class="text-break">{{ $expense->remarks }}</div>@endif
+                                    @if($expense->attachment_path)<a href="{{ route('expenses.attachment', $expense) }}" target="_blank" rel="noopener">{{ $expense->attachment_name ?: 'View attachment' }}</a>@endif
+                                    @if(!$expense->remarks && !$expense->attachment_path)<span class="text-muted">—</span>@endif
+                                </td>
                                 <td>{{ optional($expense->user)->name ?? 'Former user' }}</td>
                                 <td class="text-end fw-semibold">{{ number_format((float) $expense->amount, 2) }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="text-center text-muted py-4">No expenses found for this period.</td></tr>
+                            <tr><td colspan="5" class="text-center text-muted py-4">No expenses found for this period.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -87,3 +114,41 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+(() => {
+    const input = document.getElementById('attachment');
+    const zone = document.getElementById('expense-upload-zone');
+    const fileName = document.getElementById('expense-file-name');
+    if (!input || !zone || !fileName) return;
+
+    const updateFileName = () => {
+        fileName.textContent = input.files && input.files.length ? input.files[0].name : 'No file selected';
+    };
+
+    zone.addEventListener('click', () => input.click());
+    zone.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            input.click();
+        }
+    });
+    input.addEventListener('change', updateFileName);
+    ['dragenter', 'dragover'].forEach(eventName => zone.addEventListener(eventName, event => {
+        event.preventDefault();
+        zone.classList.add('is-dragging');
+    }));
+    ['dragleave', 'dragend', 'drop'].forEach(eventName => zone.addEventListener(eventName, event => {
+        event.preventDefault();
+        zone.classList.remove('is-dragging');
+    }));
+    zone.addEventListener('drop', event => {
+        if (event.dataTransfer && event.dataTransfer.files.length) {
+            input.files = event.dataTransfer.files;
+            updateFileName();
+        }
+    });
+})();
+</script>
+@endpush
