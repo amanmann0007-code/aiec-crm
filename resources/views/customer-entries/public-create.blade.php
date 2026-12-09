@@ -34,6 +34,7 @@
                             <div class="col-md-3">
                                 <label class="form-label">Phone *</label>
                                 <input name="phone" class="form-control phone-input-highlight" value="{{ old('phone') }}" required>
+                                <small class="form-text text-muted">For WhatsApp updates, include your country code (for example, +91).</small>
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label">Passport Number / Aadhaar Number</label>
@@ -126,6 +127,12 @@
                                 <input name="gap_years" class="form-control" value="{{ old('gap_years') }}" readonly>
                             </div>
                         </div>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="whatsapp_opt_in" id="whatsapp_opt_in" value="1" {{ old('whatsapp_opt_in') ? 'checked' : '' }}>
+                        <label class="form-check-label" for="whatsapp_opt_in">I agree to receive a WhatsApp registration confirmation and related registration updates at this number.</label>
+                        @error('whatsapp_opt_in')<div class="text-danger small">{{ $message }}</div>@enderror
                     </div>
 
                     <button type="submit" class="btn btn-primary">Submit Details</button>

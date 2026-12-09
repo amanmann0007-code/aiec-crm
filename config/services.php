@@ -35,4 +35,13 @@ return [
         'verify_ssl' => env('GOOGLE_CHAT_VERIFY_SSL', false),
     ],
 
+    'whatsapp' => [
+        'enabled' => env('WHATSAPP_ENABLED', false),
+        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
+        'access_token' => env('WHATSAPP_ACCESS_TOKEN'),
+        'graph_api_version' => env('WHATSAPP_GRAPH_API_VERSION', 'v27.0'),
+        'registration_template' => env('WHATSAPP_REGISTRATION_TEMPLATE', 'registration_confirmation'),
+        'template_language' => env('WHATSAPP_TEMPLATE_LANGUAGE', 'en_US'),
+    ],
+
 ];

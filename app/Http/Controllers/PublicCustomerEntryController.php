@@ -9,6 +9,7 @@ use App\Models\Qualification;
 use App\Models\User;
 use App\Support\GapYearCalculator;
 use App\Services\PidGenerator;
+use App\Services\RegistrationConfirmationNotifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -53,9 +54,13 @@ class PublicCustomerEntryController extends Controller
             'score' => ['nullable', 'string', 'max:50'],
             'visa_type' => ['required', Rule::in(config('crm.course_types'))],
             'country' => ['required', Rule::in(config('crm.durations'))],
+            'whatsapp_opt_in' => ['sometimes', 'accepted'],
         ]);
 
-        DB::transaction(function () use ($validated) {
+        $whatsappOptIn = isset($validated['whatsapp_opt_in']);
+        unset($validated['whatsapp_opt_in']);
+
+        $customer = DB::transaction(function () use ($validated, $whatsappOptIn) {
             $entry = CustomerEntry::create($validated);
             $assignee = $this->nextAssignee();
 
@@ -64,6 +69,7 @@ class PublicCustomerEntryController extends Controller
                 'name' => $validated['name'],
                 'phone' => $validated['phone'],
                 'email' => $validated['email'],
+                'whatsapp_opt_in_at' => $whatsappOptIn ? now() : null,
                 'passport' => $validated['passport'] ?? null,
                 'dob' => $validated['dob'] ?? null,
                 'gender' => $validated['gender'] ?? null,
@@ -98,6 +104,12 @@ class PublicCustomerEntryController extends Controller
                     'message' => 'New online customer ' . $customer->activitySummary() . ' assigned to ' . $assignee->name,
                 ]);
             }
+
+            return $customer;
+        });
+
+        app()->terminating(function () use ($customer) {
+            app(RegistrationConfirmationNotifier::class)->send($customer);
         });
 
         return redirect()->route('public.customer-entry.thanks');

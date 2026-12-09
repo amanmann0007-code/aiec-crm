@@ -10,7 +10,7 @@
         <div class="card shadow-sm mt-4">
             <div class="card-body py-5">
                 <h4 class="mb-2">Thank you</h4>
-                <p class="text-muted mb-0">Your details have been submitted. Our team will review them and contact you soon.</p>
+                <p class="text-muted mb-0">You have successfully registered. Thank you for choosing Maan Multi Skill Education Institute. Our team will complete your final registration shortly.</p>
             </div>
         </div>
     </div>
