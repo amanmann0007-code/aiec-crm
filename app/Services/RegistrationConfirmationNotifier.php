@@ -2,11 +2,9 @@
 
 namespace App\Services;
 
-use App\Mail\CustomerEntryConfirmationMail;
 use App\Models\Customer;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 
 class RegistrationConfirmationNotifier
 {
@@ -21,10 +19,56 @@ class RegistrationConfirmationNotifier
 
     private function sendEmail(Customer $customer): void
     {
+        $config = config('services.cloudflare_email');
+        $accountId = trim((string) ($config['account_id'] ?? ''));
+        $apiToken = trim((string) ($config['api_token'] ?? ''));
+        $fromAddress = trim((string) ($config['from_address'] ?? ''));
+
+        if (!$accountId || !$apiToken || !$fromAddress) {
+            Log::warning('Customer registration confirmation email skipped because Cloudflare Email Sending is not fully configured.', [
+                'customer_id' => $customer->id,
+            ]);
+            return;
+        }
+
+        $subject = 'Registration received - ' . config('company.crm_name');
+
         try {
-            Mail::to($customer->email)->send(new CustomerEntryConfirmationMail($customer));
+            $response = Http::withToken($apiToken)
+                ->acceptJson()
+                ->asJson()
+                ->withOptions(['connect_timeout' => 5, 'timeout' => 15])
+                ->post(sprintf(
+                    'https://api.cloudflare.com/client/v4/accounts/%s/email/sending/send',
+                    rawurlencode($accountId)
+                ), [
+                    'to' => $customer->email,
+                    'from' => $fromAddress,
+                    'subject' => $subject,
+                    'html' => view('emails.customer-entry-confirmation', ['customer' => $customer])->render(),
+                    'text' => 'Hello ' . $customer->name . ",\n\n"
+                        . 'You have successfully registered with ' . config('company.name') . ".\n"
+                        . 'Thank you for choosing Maan Multi Skill Education Institute. Our team will complete your final registration shortly.',
+                ]);
+
+            $errors = $response->json('errors') ?: [];
+            if ($response->failed() || !$response->json('success')) {
+                $firstError = $errors[0] ?? [];
+                Log::error('Customer registration confirmation email failed through Cloudflare Email Sending.', [
+                    'customer_id' => $customer->id,
+                    'http_status' => $response->status(),
+                    'api_error_code' => $firstError['code'] ?? null,
+                    'api_error_message' => $firstError['message'] ?? null,
+                ]);
+                return;
+            }
+
+            Log::info('Customer registration confirmation email accepted by Cloudflare Email Sending.', [
+                'customer_id' => $customer->id,
+                'message_id' => $response->json('result.message_id'),
+            ]);
         } catch (\Throwable $e) {
-            Log::error('Customer registration confirmation email failed.', [
+            Log::error('Customer registration confirmation email request failed.', [
                 'customer_id' => $customer->id,
                 'exception' => get_class($e),
             ]);

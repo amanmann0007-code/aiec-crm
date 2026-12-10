@@ -35,6 +35,12 @@ return [
         'verify_ssl' => env('GOOGLE_CHAT_VERIFY_SSL', false),
     ],
 
+    'cloudflare_email' => [
+        'account_id' => env('CLOUDFLARE_EMAIL_ACCOUNT_ID'),
+        'api_token' => env('CLOUDFLARE_EMAIL_API_TOKEN'),
+        'from_address' => env('CLOUDFLARE_EMAIL_FROM_ADDRESS'),
+    ],
+
     'whatsapp' => [
         'enabled' => env('WHATSAPP_ENABLED', false),
         'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),

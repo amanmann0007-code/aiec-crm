@@ -95,7 +95,13 @@ Configure mail and any integrations using their production values if the app nee
 
 ### Registration confirmation email and WhatsApp
 
-The public customer-entry form sends a registration email after the customer is saved. Configure GoDaddy's supported SMTP settings in the server-side .env (MAIL_MAILER, MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_ENCRYPTION, MAIL_FROM_ADDRESS, and MAIL_FROM_NAME) and verify delivery. The form also offers a separate WhatsApp opt-in; the Cloud API message is sent only when the person checks it and enters a phone number in international format, such as +91...
+The public customer-entry form sends its confirmation email through Cloudflare's Email Sending REST API over HTTPS, so it does not depend on GoDaddy allowing outbound SMTP. In Cloudflare, onboard the sender domain under Email Service > Email Sending, then create an API token with Email Sending: Edit permission. Set these values in the GoDaddy server-side .env; never commit the token to GitHub:
+
+    CLOUDFLARE_EMAIL_ACCOUNT_ID=YOUR_CLOUDFLARE_ACCOUNT_ID
+    CLOUDFLARE_EMAIL_API_TOKEN=YOUR_EMAIL_SENDING_API_TOKEN
+    CLOUDFLARE_EMAIL_FROM_ADDRESS=welcome@maanmsei.com
+
+The sender address must use a domain onboarded for Email Sending in that account. On the Workers Free plan, recipients must be verified destination addresses; other customer recipients require Workers Paid. The form also offers a separate WhatsApp opt-in; the Cloud API message is sent only when the person checks it and enters a phone number in international format, such as +91...
 
 In WhatsApp Manager, create and get approval for a Utility template named registration_confirmation, language en_US, with one body variable:
 
