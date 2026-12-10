@@ -95,13 +95,18 @@ Configure mail and any integrations using their production values if the app nee
 
 ### Registration confirmation email and WhatsApp
 
-The public customer-entry form sends its confirmation email through Cloudflare's Email Sending REST API over HTTPS, so it does not depend on GoDaddy allowing outbound SMTP. In Cloudflare, onboard the sender domain under Email Service > Email Sending, then create an API token with Email Sending: Edit permission. Set these values in the GoDaddy server-side .env; never commit the token to GitHub:
+The public customer-entry form sends its confirmation email with Laravel Mail. For GoDaddy cPanel's local relay, set the server-side .env as follows:
 
-    CLOUDFLARE_EMAIL_ACCOUNT_ID=YOUR_CLOUDFLARE_ACCOUNT_ID
-    CLOUDFLARE_EMAIL_API_TOKEN=YOUR_EMAIL_SENDING_API_TOKEN
-    CLOUDFLARE_EMAIL_FROM_ADDRESS=welcome@maanmsei.com
+    MAIL_MAILER=smtp
+    MAIL_HOST=localhost
+    MAIL_PORT=25
+    MAIL_USERNAME=null
+    MAIL_PASSWORD=null
+    MAIL_ENCRYPTION=null
+    MAIL_FROM_ADDRESS=welcome@maanmsei.com
+    MAIL_FROM_NAME="Maan Multi Skill Education Institute"
 
-The sender address must use a domain onboarded for Email Sending in that account. On the Workers Free plan, recipients must be verified destination addresses; other customer recipients require Workers Paid. The form also offers a separate WhatsApp opt-in; the Cloud API message is sent only when the person checks it and enters a phone number in international format, such as +91...
+Use a sender address on a domain whose DNS you manage. GoDaddy requires the SPF record for its relay; merge include:secureserver.net into the domain's existing SPF record rather than creating a second SPF record. Alternatively, use the relay hostname relay-hosting.secureserver.net on port 25 with authentication and encryption disabled. The form also offers a separate WhatsApp opt-in; the Cloud API message is sent only when the person checks it and enters a phone number in international format, such as +91...
 
 In WhatsApp Manager, create and get approval for a Utility template named registration_confirmation, language en_US, with one body variable:
 
