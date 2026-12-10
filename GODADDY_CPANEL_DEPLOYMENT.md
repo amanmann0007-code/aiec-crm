@@ -95,18 +95,14 @@ Configure mail and any integrations using their production values if the app nee
 
 ### Registration confirmation email and WhatsApp
 
-The public customer-entry form sends its confirmation email with Laravel Mail. For GoDaddy cPanel's local relay, set the server-side .env as follows:
+The public customer-entry form sends its confirmation email through the Gmail API over HTTPS. In the server-side .env, set:
 
-    MAIL_MAILER=smtp
-    MAIL_HOST=localhost
-    MAIL_PORT=25
-    MAIL_USERNAME=null
-    MAIL_PASSWORD=null
-    MAIL_ENCRYPTION=null
-    MAIL_FROM_ADDRESS=welcome@maanmsei.com
-    MAIL_FROM_NAME="Maan Multi Skill Education Institute"
+    GOOGLE_GMAIL_CLIENT_ID=YOUR_OAUTH_CLIENT_ID
+    GOOGLE_GMAIL_CLIENT_SECRET=YOUR_OAUTH_CLIENT_SECRET
+    GOOGLE_GMAIL_REFRESH_TOKEN=YOUR_OFFLINE_REFRESH_TOKEN
+    GOOGLE_GMAIL_SENDER_EMAIL=maanmsei@gmail.com
 
-Use a sender address on a domain whose DNS you manage. GoDaddy requires the SPF record for its relay; merge include:secureserver.net into the domain's existing SPF record rather than creating a second SPF record. Alternatively, use the relay hostname relay-hosting.secureserver.net on port 25 with authentication and encryption disabled. The form also offers a separate WhatsApp opt-in; the Cloud API message is sent only when the person checks it and enters a phone number in international format, such as +91...
+Enable the Gmail API in Google Cloud and authorize the sending mailbox with the https://www.googleapis.com/auth/gmail.send scope and offline access. The sender email must be the authorized Gmail account or a configured Gmail send-as alias. Keep the OAuth client secret and refresh token only in the server-side .env. A Google API key alone cannot send as a Gmail mailbox. If the OAuth consent screen is External and remains in Testing, Google's refresh token for Gmail scopes expires after seven days; publish the consent app for ongoing operation or reauthorize when needed. The form also offers a separate WhatsApp opt-in; the Cloud API message is sent only when the person checks it and enters a phone number in international format, such as +91...
 
 In WhatsApp Manager, create and get approval for a Utility template named registration_confirmation, language en_US, with one body variable:
 

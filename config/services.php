@@ -35,6 +35,13 @@ return [
         'verify_ssl' => env('GOOGLE_CHAT_VERIFY_SSL', false),
     ],
 
+    'google_gmail' => [
+        'client_id' => env('GOOGLE_GMAIL_CLIENT_ID', env('GOOGLE_CLIENT_ID')),
+        'client_secret' => env('GOOGLE_GMAIL_CLIENT_SECRET', env('GOOGLE_CLIENT_SECRET')),
+        'refresh_token' => env('GOOGLE_GMAIL_REFRESH_TOKEN', env('GOOGLE_REFRESH_TOKEN')),
+        'sender_email' => env('GOOGLE_GMAIL_SENDER_EMAIL', env('GMAIL_USER', env('MAIL_FROM_ADDRESS'))),
+    ],
+
     'whatsapp' => [
         'enabled' => env('WHATSAPP_ENABLED', false),
         'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
