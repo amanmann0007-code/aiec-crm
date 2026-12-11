@@ -9,6 +9,7 @@
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:680px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
         <tr>
             <td style="padding:28px 32px;background:#173a66;color:#ffffff;">
+                <img src="cid:msei-logo" width="88" alt="{{ config('company.name', 'Maan Multi Skill Education Institute') }} logo" style="display:block;width:88px;height:auto;max-height:88px;object-fit:contain;margin:0 0 14px;background:#ffffff;border-radius:6px;padding:5px;">
                 <div style="font-size:20px;font-weight:700;">{{ config('company.name', 'Maan Multi Skill Education Institute') }}</div>
                 <div style="margin-top:6px;font-size:13px;color:#dbeafe;">{{ config('company.tagline', 'Skills today. A brighter tomorrow.') }}</div>
             </td>

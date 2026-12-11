@@ -76,6 +76,24 @@ class RegistrationConfirmationNotifier
         );
     }
 
+    public function sendCourseDatesEmail(Customer $customer): void
+    {
+        $this->sendTemplatedEmail(
+            $customer,
+            'course dates',
+            'Your course dates are confirmed | ' . config('company.name'),
+            'emails.course-dates',
+            [],
+            'Hello ' . $customer->name . ",\n\n"
+                . 'Your course dates have been added or updated.' . "\n"
+                . 'Course: ' . ($customer->visa_type ?: 'To be confirmed') . "\n"
+                . 'Duration: ' . ($customer->duration_label ?: 'To be confirmed') . "\n"
+                . 'Start date: ' . optional($customer->course_start_date)->format('d M Y') . "\n"
+                . 'End date: ' . optional($customer->course_end_date)->format('d M Y') . "\n\n"
+                . 'Regards, ' . config('company.name')
+        );
+    }
+
     public function sendCourseCompletionEmail(Customer $customer, Certificate $certificate): void
     {
         $certificateUrl = route('certificates.show', $certificate->certificate_number);
@@ -153,24 +171,42 @@ class RegistrationConfirmationNotifier
             }
 
             $html = view($view, array_merge(['customer' => $customer], $viewData))->render();
-            $boundary = '=_msei_' . bin2hex(random_bytes(18));
+            $relatedBoundary = '=_msei_related_' . bin2hex(random_bytes(12));
+            $alternativeBoundary = '=_msei_alternative_' . bin2hex(random_bytes(12));
             $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
             $mimeMessage = implode("\r\n", [
                 'To: ' . $customer->email,
                 'From: ' . config('company.name') . ' <' . $senderEmail . '>',
                 'Subject: ' . $encodedSubject,
                 'MIME-Version: 1.0',
-                'Content-Type: multipart/alternative; boundary="' . $boundary . '"',
+                'Content-Type: multipart/related; boundary="' . $relatedBoundary . '"; type="multipart/alternative"',
             ]) . "\r\n\r\n"
-                . '--' . $boundary . "\r\n"
+                . '--' . $relatedBoundary . "\r\n"
+                . 'Content-Type: multipart/alternative; boundary="' . $alternativeBoundary . '"' . "\r\n\r\n"
+                . '--' . $alternativeBoundary . "\r\n"
                 . "Content-Type: text/plain; charset=UTF-8\r\n"
                 . "Content-Transfer-Encoding: base64\r\n\r\n"
                 . chunk_split(base64_encode($plainText), 76, "\r\n")
-                . '--' . $boundary . "\r\n"
+                . '--' . $alternativeBoundary . "\r\n"
                 . "Content-Type: text/html; charset=UTF-8\r\n"
                 . "Content-Transfer-Encoding: base64\r\n\r\n"
                 . chunk_split(base64_encode($html), 76, "\r\n")
-                . '--' . $boundary . "--\r\n";
+                . '--' . $alternativeBoundary . "--\r\n";
+
+            $logoPath = public_path(config('company.logo_path', 'images/Logo.png'));
+            if (is_file($logoPath) && is_readable($logoPath)) {
+                $logoContent = file_get_contents($logoPath);
+                if ($logoContent !== false) {
+                    $mimeMessage .= '--' . $relatedBoundary . "\r\n"
+                        . "Content-Type: image/png; name=\"msei-logo.png\"\r\n"
+                        . "Content-Transfer-Encoding: base64\r\n"
+                        . "Content-ID: <msei-logo>\r\n"
+                        . "Content-Disposition: inline; filename=\"msei-logo.png\"\r\n\r\n"
+                        . chunk_split(base64_encode($logoContent), 76, "\r\n");
+                }
+            }
+
+            $mimeMessage .= '--' . $relatedBoundary . "--\r\n";
 
             $response = Http::withToken($tokenResponse->json('access_token'))
                 ->acceptJson()

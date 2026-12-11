@@ -395,6 +395,9 @@ class WebCustomerController extends Controller
         $this->authorizeCourseDates($customer);
         CustomerProfileLock::assertEditable($customer);
 
+        $previousStartDate = optional($customer->course_start_date)->format('Y-m-d');
+        $previousEndDate = optional($customer->course_end_date)->format('Y-m-d');
+
         $validated = $request->validate([
             'course_start_date' => ['nullable', 'date_format:Y-m-d'],
         ]);
@@ -422,6 +425,11 @@ class WebCustomerController extends Controller
             'Updated course dates for ' . $customer->activitySummary() . ' to ' . ($startDate ? Carbon::parse($startDate)->format('d M Y') . ' – ' . Carbon::parse($endDate)->format('d M Y') : 'not set'),
             $customer->id
         );
+
+        if ($startDate !== null && ($previousStartDate !== $startDate || $previousEndDate !== $endDate)) {
+            $customer->refresh();
+            app(RegistrationConfirmationNotifier::class)->sendCourseDatesEmail($customer);
+        }
 
         return redirect()->route('customers.show', $customer)->with('success', 'Course dates updated.');
     }
