@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\GapYearCalculator;
 use App\Services\PidGenerator;
 use App\Services\RegistrationConfirmationNotifier;
+use App\Support\PhoneNumber;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -34,13 +35,14 @@ class PublicCustomerEntryController extends Controller
 
         if ($request->has('phone')) {
             $request->merge([
-                'phone' => preg_replace('/\s+/', '', $request->input('phone')),
+                'phone' => PhoneNumber::normalize($request->input('phone'), $request->input('phone_country_code')),
             ]);
         }
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'phone' => ['required', 'string', 'max:30', Rule::unique('customers', 'phone')],
+            'phone_country_code' => ['required', Rule::in(array_values(config('phone.calling_codes', [])))],
             'email' => ['required', 'email', 'max:255'],
             'passport' => ['nullable', 'string', 'max:100'],
             'dob' => ['nullable', 'date', 'before:today'],
@@ -59,6 +61,7 @@ class PublicCustomerEntryController extends Controller
 
         $whatsappOptIn = isset($validated['whatsapp_opt_in']);
         unset($validated['whatsapp_opt_in']);
+        unset($validated['phone_country_code']);
 
         $customer = DB::transaction(function () use ($validated, $whatsappOptIn) {
             $entry = CustomerEntry::create($validated);

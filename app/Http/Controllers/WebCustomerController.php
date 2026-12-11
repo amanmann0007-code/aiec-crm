@@ -171,6 +171,7 @@ class WebCustomerController extends Controller
     public function store(StoreCustomerRequest $request)
     {
         $validated = $request->validated();
+        unset($validated['phone_country_code']);
 
         if (($validated['source'] ?? '') === 'Reference' && empty($validated['reference_name'])) {
             return back()->withErrors(['reference_name' => 'Reference name is required.'])->withInput();

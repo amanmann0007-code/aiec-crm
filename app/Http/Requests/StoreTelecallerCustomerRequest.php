@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use App\Support\PhoneNumber;
 
 class StoreTelecallerCustomerRequest extends FormRequest
 {
@@ -16,7 +17,7 @@ class StoreTelecallerCustomerRequest extends FormRequest
     {
         if ($this->has('phone')) {
             $this->merge([
-                'phone' => preg_replace('/\s+/', '', $this->input('phone')),
+                'phone' => PhoneNumber::normalize($this->input('phone'), $this->input('phone_country_code')),
             ]);
         }
     }
@@ -26,6 +27,7 @@ class StoreTelecallerCustomerRequest extends FormRequest
         return [
             'name' => 'required|string|max:255',
             'phone' => ['required', 'string', 'max:30', Rule::unique('customers', 'phone')],
+            'phone_country_code' => ['sometimes', 'required', Rule::in(array_values(config('phone.calling_codes', [])))],
             'email' => ['required', 'email', 'max:255'],
             'country' => ['required', Rule::in(config('crm.durations'))],
             'visa_type' => ['required', Rule::in(config('crm.course_types'))],

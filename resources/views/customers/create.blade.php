@@ -64,13 +64,7 @@
                         <label class="form-label">Name *</label>
                         <input name="name" class="form-control" value="{{ $nameDefault }}" required>
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label">Phone *</label>
-                        <input name="phone" class="form-control phone-input-highlight @error('phone') is-invalid @enderror" value="{{ $phoneDefault }}" required>
-                        @error('phone')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
+                    @include('partials.phone-number-fields', ['phoneValue' => $phoneDefault])
                     <div class="col-md-3">
                                 <label class="form-label">Passport Number / Aadhaar Number</label>
                                 <input name="passport" class="form-control" value="{{ $passportDefault }}">

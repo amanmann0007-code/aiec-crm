@@ -31,11 +31,7 @@
                                 <label class="form-label">Name *</label>
                                 <input name="name" class="form-control" value="{{ old('name') }}" required>
                             </div>
-                            <div class="col-md-3">
-                                <label class="form-label">Phone *</label>
-                                <input name="phone" class="form-control phone-input-highlight" value="{{ old('phone') }}" required>
-                                <small class="form-text text-muted">For WhatsApp updates, include your country code (for example, +91).</small>
-                            </div>
+                            @include('partials.phone-number-fields', ['phoneValue' => ''])
                             <div class="col-md-3">
                                 <label class="form-label">Passport Number / Aadhaar Number</label>
                                 <input name="passport" class="form-control" value="{{ old('passport') }}">

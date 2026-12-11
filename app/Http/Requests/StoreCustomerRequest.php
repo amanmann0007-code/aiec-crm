@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Support\GapYearCalculator;
+use App\Support\PhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
@@ -24,7 +25,7 @@ class StoreCustomerRequest extends FormRequest
 
         if ($this->has('phone')) {
             $this->merge([
-                'phone' => preg_replace('/\s+/', '', $this->input('phone')),
+                'phone' => PhoneNumber::normalize($this->input('phone'), $this->input('phone_country_code')),
             ]);
         }
     }
@@ -49,6 +50,7 @@ class StoreCustomerRequest extends FormRequest
             'entry_id' => ['nullable', 'integer', 'exists:customer_entries,id'],
             'name' => 'required|string|max:255',
             'phone' => ['required', 'string', 'max:30', $phoneRule],
+            'phone_country_code' => ['sometimes', 'required', Rule::in(array_values(config('phone.calling_codes', [])))],
             'email' => 'required|email|max:255',
             'passport' => 'nullable|string|max:100',
             'total_fees' => 'nullable|numeric|min:0|max:9999999999.99',

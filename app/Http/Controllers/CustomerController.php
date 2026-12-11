@@ -26,6 +26,7 @@ class CustomerController extends Controller
     public function store(StoreCustomerRequest $request)
     {
         $validated = $request->validated();
+        unset($validated['phone_country_code']);
 
         if (($validated['source'] ?? null) === 'Reference' && empty($validated['reference_name'])) {
             return response()->json(['message' => 'reference_name is required when source is Reference'], 422);
