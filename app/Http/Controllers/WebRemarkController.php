@@ -11,6 +11,7 @@ use App\Services\CertificateIssuer;
 use App\Services\FollowUpService;
 use App\Services\GoogleChatNotifier;
 use App\Services\RemarkTagService;
+use App\Services\RegistrationConfirmationNotifier;
 use App\Support\CustomerProfileLock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -148,6 +149,9 @@ class WebRemarkController extends Controller
                 'Issued certificate ' . $certificate->certificate_number . ' to ' . $certificate->candidate_name,
                 $customer->id
             );
+
+            $customer->refresh();
+            app(RegistrationConfirmationNotifier::class)->sendCourseCompletionEmail($customer, $certificate);
 
             return redirect()->route('customers.show', $customer)->with('success', 'Certificate ' . $certificate->certificate_number . ' issued and the candidate profile is now locked.');
         }

@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreCustomerRequest;
 use App\Http\Requests\StoreTelecallerCustomerRequest;
-use App\Mail\WelcomeMail;
 use App\Models\Customer;
 use App\Models\CustomerRefusal;
 use App\Models\Document;
@@ -16,7 +15,7 @@ use App\Support\CustomerProfileLock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
+use App\Services\RegistrationConfirmationNotifier;
 use Illuminate\Support\Facades\Storage;
 
 class CustomerController extends Controller
@@ -91,7 +90,7 @@ class CustomerController extends Controller
         });
 
         if ($customer->email) {
-            Mail::to($customer->email)->send(new WelcomeMail($customer->load('counselor')));
+            app(RegistrationConfirmationNotifier::class)->sendWelcomeEmail($customer);
         }
 
         return response()->json($customer, 201);

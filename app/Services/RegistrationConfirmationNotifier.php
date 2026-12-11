@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\Certificate;
 use App\Models\Customer;
+use App\Models\CustomerFee;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -10,15 +12,102 @@ class RegistrationConfirmationNotifier
 {
     public function send(Customer $customer): void
     {
-        $this->sendEmail($customer);
+        $this->sendWelcomeEmail($customer);
 
         if ($customer->whatsapp_opt_in_at) {
             $this->sendWhatsApp($customer);
         }
     }
 
-    private function sendEmail(Customer $customer): void
+    public function sendWelcomeEmail(Customer $customer): void
     {
+        $customer->loadMissing('discountCodeRecord');
+        $fees = $customer->total_fees === null
+            ? 'Your team will confirm the course fees after reviewing your registration.'
+            : 'Total course fees: ' . $this->money($customer->total_fees)
+                . '. Discount: ' . $this->money($customer->discountAmount())
+                . '. Net fees: ' . $this->money($customer->netFees()) . '.';
+
+        $this->sendTemplatedEmail(
+            $customer,
+            'registration welcome',
+            'Registration received | ' . config('company.name'),
+            'emails.customer-entry-confirmation',
+            [
+                'discountAmount' => $customer->discountAmount(),
+                'netFees' => $customer->netFees(),
+            ],
+            'Hello ' . $customer->name . ",\n\n"
+                . 'Thank you for choosing ' . config('company.name') . '. We have received your registration and our team will complete your final registration shortly.' . "\n\n"
+                . 'Course: ' . ($customer->visa_type ?: 'To be confirmed') . "\n"
+                . 'Duration: ' . ($customer->duration_label ?: 'To be confirmed') . "\n"
+                . 'Father / spouse name: ' . ($customer->father_spouse_name ?: 'Not provided') . "\n"
+                . $fees . "\n\n"
+                . 'Regards, ' . config('company.name')
+        );
+    }
+
+    public function sendFeeUpdateEmail(Customer $customer, CustomerFee $fee): void
+    {
+        $customer->loadMissing(['fees', 'discountCodeRecord']);
+        $isRefund = $fee->isRefund();
+        $this->sendTemplatedEmail(
+            $customer,
+            $isRefund ? 'fee refund' : 'fee payment',
+            ($isRefund ? 'Refund processed' : 'Payment received') . ' | ' . config('company.name'),
+            'emails.fee-update',
+            [
+                'fee' => $fee,
+                'isRefund' => $isRefund,
+                'amount' => (float) $fee->amount,
+                'totalFees' => (float) $customer->total_fees,
+                'discountAmount' => $customer->discountAmount(),
+                'netFees' => $customer->netFees(),
+                'paidTotal' => $customer->feesPaidTotal(),
+                'feesDue' => $customer->feesDue(),
+            ],
+            'Hello ' . $customer->name . ",\n\n"
+                . ($isRefund ? 'A refund has been recorded.' : 'A payment has been recorded.') . "\n"
+                . 'Amount: ' . $this->money($fee->amount) . "\n"
+                . 'Purpose: ' . $fee->purpose . "\n"
+                . 'Payment method: ' . ucfirst($fee->payment_method ?: 'not specified') . "\n"
+                . 'Remaining balance: ' . $this->money($customer->feesDue()) . "\n\n"
+                . 'Regards, ' . config('company.name')
+        );
+    }
+
+    public function sendCourseCompletionEmail(Customer $customer, Certificate $certificate): void
+    {
+        $certificateUrl = route('certificates.show', $certificate->certificate_number);
+        $verificationUrl = route('certificates.verify', $certificate->certificate_number);
+
+        $this->sendTemplatedEmail(
+            $customer,
+            'course completion',
+            'Congratulations on completing your course | ' . config('company.name'),
+            'emails.course-completion',
+            [
+                'certificate' => $certificate,
+                'certificateUrl' => $certificateUrl,
+                'verificationUrl' => $verificationUrl,
+            ],
+            'Congratulations ' . $certificate->candidate_name . ",\n\n"
+                . 'You have successfully completed ' . $certificate->course_name . ' with grade ' . $certificate->grade . ".\n"
+                . 'Certificate number: ' . $certificate->certificate_number . "\n"
+                . 'View and save your digital certificate: ' . $certificateUrl . "\n"
+                . 'Verify the certificate: ' . $verificationUrl . "\n\n"
+                . 'With best wishes, ' . config('company.name')
+        );
+    }
+
+    private function sendTemplatedEmail(
+        Customer $customer,
+        string $emailType,
+        string $subject,
+        string $view,
+        array $viewData,
+        string $plainText
+    ): void {
         $config = config('services.google_gmail');
         $clientId = trim((string) ($config['client_id'] ?? ''));
         $clientSecret = trim((string) ($config['client_secret'] ?? ''));
@@ -26,8 +115,17 @@ class RegistrationConfirmationNotifier
         $senderEmail = trim((string) ($config['sender_email'] ?? ''));
 
         if (!$clientId || !$clientSecret || !$refreshToken || !$senderEmail) {
-            Log::warning('Customer registration confirmation email skipped because Gmail API OAuth settings are incomplete.', [
+            Log::warning('Customer notification email skipped because Gmail API OAuth settings are incomplete.', [
                 'customer_id' => $customer->id,
+                'email_type' => $emailType,
+            ]);
+            return;
+        }
+
+        if (!$customer->email) {
+            Log::warning('Customer notification email skipped because the customer has no email address.', [
+                'customer_id' => $customer->id,
+                'email_type' => $emailType,
             ]);
             return;
         }
@@ -46,6 +144,7 @@ class RegistrationConfirmationNotifier
             if ($tokenResponse->failed() || !$tokenResponse->json('access_token')) {
                 Log::error('Gmail API access token refresh failed.', [
                     'customer_id' => $customer->id,
+                    'email_type' => $emailType,
                     'http_status' => $tokenResponse->status(),
                     'oauth_error' => $tokenResponse->json('error'),
                     'oauth_error_description' => $tokenResponse->json('error_description'),
@@ -53,17 +152,13 @@ class RegistrationConfirmationNotifier
                 return;
             }
 
-            $plainText = 'Hello ' . $customer->name . ",\n\n"
-                . 'You have successfully registered with ' . config('company.name') . ".\n"
-                . 'Thank you for choosing Maan Multi Skill Education Institute. Our team will complete your final registration shortly.';
-            $html = view('emails.customer-entry-confirmation', ['customer' => $customer])->render();
+            $html = view($view, array_merge(['customer' => $customer], $viewData))->render();
             $boundary = '=_msei_' . bin2hex(random_bytes(18));
-            $subject = 'Registration received - ' . config('company.crm_name');
-
+            $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
             $mimeMessage = implode("\r\n", [
                 'To: ' . $customer->email,
-                'From: ' . $senderEmail,
-                'Subject: ' . $subject,
+                'From: ' . config('company.name') . ' <' . $senderEmail . '>',
+                'Subject: ' . $encodedSubject,
                 'MIME-Version: 1.0',
                 'Content-Type: multipart/alternative; boundary="' . $boundary . '"',
             ]) . "\r\n\r\n"
@@ -77,19 +172,19 @@ class RegistrationConfirmationNotifier
                 . chunk_split(base64_encode($html), 76, "\r\n")
                 . '--' . $boundary . "--\r\n";
 
-            $rawMessage = rtrim(strtr(base64_encode($mimeMessage), '+/', '-_'), '=');
             $response = Http::withToken($tokenResponse->json('access_token'))
                 ->acceptJson()
                 ->asJson()
                 ->withOptions(['connect_timeout' => 5, 'timeout' => 15])
                 ->post('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', [
-                    'raw' => $rawMessage,
+                    'raw' => rtrim(strtr(base64_encode($mimeMessage), '+/', '-_'), '='),
                 ]);
 
             if ($response->failed()) {
                 $error = $response->json('error') ?: [];
-                Log::error('Gmail API registration confirmation send failed.', [
+                Log::error('Gmail API customer notification send failed.', [
                     'customer_id' => $customer->id,
+                    'email_type' => $emailType,
                     'http_status' => $response->status(),
                     'api_error_code' => $error['code'] ?? null,
                     'api_error_status' => $error['status'] ?? null,
@@ -98,16 +193,23 @@ class RegistrationConfirmationNotifier
                 return;
             }
 
-            Log::info('Gmail API accepted the registration confirmation email.', [
+            Log::info('Gmail API accepted the customer notification email.', [
                 'customer_id' => $customer->id,
+                'email_type' => $emailType,
                 'message_id' => $response->json('id'),
             ]);
         } catch (\Throwable $e) {
-            Log::error('Gmail API registration confirmation request failed.', [
+            Log::error('Gmail API customer notification request failed.', [
                 'customer_id' => $customer->id,
+                'email_type' => $emailType,
                 'exception' => get_class($e),
             ]);
         }
+    }
+
+    private function money($amount): string
+    {
+        return 'INR ' . number_format((float) $amount, 2);
     }
 
     private function sendWhatsApp(Customer $customer): void

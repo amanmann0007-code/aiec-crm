@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreCustomerRequest;
 use App\Http\Requests\StoreTelecallerCustomerRequest;
 use App\Http\Requests\UpdateCustomerRequest;
-use App\Mail\WelcomeMail;
 use App\Models\Customer;
 use App\Models\CustomerEntry;
 use App\Models\DiscountCode;
@@ -20,7 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
+use App\Services\RegistrationConfirmationNotifier;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -286,12 +285,8 @@ class WebCustomerController extends Controller
             return $customer;
         });
 
-        if ($customer->email) {
-            try {
-                Mail::to($customer->email)->send(new WelcomeMail($customer->load('counselor')));
-            } catch (\Throwable $e) {
-                // Mail may be unconfigured locally
-            }
+        if ($customer->email && $customer->wasRecentlyCreated) {
+            app(RegistrationConfirmationNotifier::class)->sendWelcomeEmail($customer);
         }
 
         return redirect()->route('customers.show', $customer)->with('success', 'Customer created successfully.');

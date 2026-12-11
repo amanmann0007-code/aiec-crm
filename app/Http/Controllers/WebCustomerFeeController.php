@@ -8,6 +8,7 @@ use App\Models\CustomerFee;
 use App\Models\Notification;
 use App\Models\Remark;
 use App\Services\ActivityLogger;
+use App\Services\RegistrationConfirmationNotifier;
 use App\Support\CustomerProfileLock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -93,6 +94,9 @@ class WebCustomerFeeController extends Controller
             'Added ' . $direction . ' entry ' . number_format((float) $fee->amount, 2) . ' for ' . $customer->activitySummary() . ' (' . $fee->purpose . ', ' . $fee->payment_method . ')',
             $customer->id
         );
+
+        $customer->refresh()->load(['fees', 'discountCodeRecord']);
+        app(RegistrationConfirmationNotifier::class)->sendFeeUpdateEmail($customer, $fee);
 
         return redirect()->route('customers.show', $customer)->with('success', 'Fee entry added.');
     }
