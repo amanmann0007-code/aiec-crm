@@ -108,7 +108,7 @@
                 <tr class="{{ $shouldStrikeCustomer ? 'customer-row-struck' : '' }}">
                     <td><a href="{{ route('customers.show', $c) }}">{{ $c->pid }}</a></td>
                     <td>{{ $c->name }}</td>
-                    <td><span class="phone-highlight">{{ $c->phone }}</span></td>
+                    <td>@include('partials.phone-whatsapp', ['phone' => $c->phone])</td>
                     <td>
                         @if(auth()->user()->role === 'agent')
                             {{ optional($c->agent)->name ?? '--' }}

@@ -50,7 +50,7 @@
                 <tr>
                     <td>{{ $c->name ?? '--' }}</td>
                     <td><a href="{{ route('customers.show', $c) }}">{{ $c->pid }}</a></td>
-                    <td><span class="phone-highlight">{{ $c->phone }}</span></td>
+                    <td>@include('partials.phone-whatsapp', ['phone' => $c->phone])</td>
                     <td>
                         @if(auth()->user()->role === 'agent')
                             {{ optional($c->agent)->name ?? '--' }}

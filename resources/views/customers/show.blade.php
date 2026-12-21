@@ -22,7 +22,7 @@
                     </div>
                 @endif
                 <p><strong>PID:</strong> {{ $customer->pid }}</p>
-                <p><strong>Phone:</strong> <span class="phone-highlight">{{ $customer->phone }}</span></p>
+                <p><strong>Phone:</strong> @include('partials.phone-whatsapp', ['phone' => $customer->phone])</p>
                 <p><strong>Email:</strong> {{ $customer->email ?? '—' }}</p>
                 <p><strong>Passport / Aadhaar:</strong> {{ $customer->passport ?? '—' }}</p>
                 <div class="mb-3">

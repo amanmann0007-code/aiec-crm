@@ -21,7 +21,7 @@
             @forelse($entries as $entry)
                 <tr>
                     <td>{{ $entry->name }}</td>
-                    <td><span class="phone-highlight">{{ $entry->phone }}</span></td>
+                    <td>@include('partials.phone-whatsapp', ['phone' => $entry->phone])</td>
                     <td>{{ in_array($entry->country, config('crm.durations'), true) ? $entry->country : (config('crm.countries')[$entry->country] ?? $entry->country) }}</td>
                     <td>{{ $entry->visa_type }}</td>
                     <td>{{ $entry->qualification ?? '--' }}</td>

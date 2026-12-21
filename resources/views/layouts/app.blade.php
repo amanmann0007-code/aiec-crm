@@ -420,7 +420,7 @@
                                 @if($followUp->customer)
                                     <a href="{{ route('customers.show', $followUp->customer) }}" class="list-group-item list-group-item-action">
                                         <div class="fw-semibold">{{ $followUp->customer->name }} <span class="text-muted">({{ $followUp->customer->pid }})</span></div>
-                                        <div class="small text-muted"><span class="phone-highlight">{{ $followUp->customer->phone }}</span> · {{ $followUp->customer->visa_type ?? '--' }}</div>
+                                        <div class="small text-muted">@include('partials.phone-whatsapp', ['phone' => $followUp->customer->phone]) · {{ $followUp->customer->visa_type ?? '--' }}</div>
                                     </a>
                                 @endif
                             @endforeach
@@ -435,7 +435,7 @@
                             @foreach($visitPopupItems as $customer)
                                 <a href="{{ route('customers.show', $customer) }}" class="list-group-item list-group-item-action">
                                     <div class="fw-semibold">{{ $customer->name }} <span class="text-muted">({{ $customer->pid }})</span></div>
-                                    <div class="small text-muted"><span class="phone-highlight">{{ $customer->phone }}</span> · {{ $customer->visa_type ?? '--' }} · {{ optional($customer->telecaller)->name ?? '--' }}</div>
+                                    <div class="small text-muted">@include('partials.phone-whatsapp', ['phone' => $customer->phone]) · {{ $customer->visa_type ?? '--' }} · {{ optional($customer->telecaller)->name ?? '--' }}</div>
                                 </a>
                             @endforeach
                         </div>
