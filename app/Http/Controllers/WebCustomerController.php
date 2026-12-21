@@ -125,7 +125,7 @@ class WebCustomerController extends Controller
                 ->firstOrFail();
         }
 
-        $counselors = User::where('role', 'counselor')->where('status', 'active')->get();
+        $counselors = User::whereIn('role', ['counselor', 'director'])->where('status', 'active')->orderBy('name')->get();
         if (Auth::user()->role === 'admin' && !$counselors->contains('id', Auth::id())) {
             $counselors->prepend(Auth::user());
         }
@@ -306,7 +306,7 @@ class WebCustomerController extends Controller
         $this->authorizeCustomer($customer);
         CustomerProfileLock::assertEditable($customer);
 
-        $counselors = User::where('role', 'counselor')->where('status', 'active')->get();
+        $counselors = User::whereIn('role', ['counselor', 'director'])->where('status', 'active')->orderBy('name')->get();
         if (Auth::user()->role === 'admin' && !$counselors->contains('id', Auth::id())) {
             $counselors->prepend(Auth::user());
         }
