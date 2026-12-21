@@ -88,7 +88,7 @@ class AppServiceProvider extends ServiceProvider
                         $customerQuery->whereNotIn('status', config('crm.statuses_no_follow_up', []));
                     });
 
-                if (in_array($user->role, ['counselor', 'telecaller', 'agent'], true)) {
+                if (in_array($user->role, ['counselor', 'agent'], true)) {
                     $followUpQuery->where(function ($query) use ($user) {
                         if ($user->role === 'agent') {
                             $query->whereHas('customer', function ($customerQuery) use ($user) {
@@ -107,8 +107,6 @@ class AppServiceProvider extends ServiceProvider
                             ->orWhereHas('customer', function ($customerQuery) use ($user) {
                                 if ($user->role === 'counselor') {
                                     $customerQuery->where('assigned_counselor_id', $user->id);
-                                } elseif ($user->role === 'telecaller') {
-                                    $customerQuery->where('telecaller_id', $user->id);
                                 }
                             });
                     });

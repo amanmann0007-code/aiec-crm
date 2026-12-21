@@ -15,6 +15,7 @@ class WebFollowUpController extends Controller
         $noFollowUpStatuses = config('crm.statuses_no_follow_up', []);
         $base = FollowUp::with([
             'customer.agent',
+            'user',
         ])
             ->where('status', 'pending')
             ->whereNotNull('follow_up_date')
@@ -22,7 +23,7 @@ class WebFollowUpController extends Controller
                 $customerQuery->whereNotIn('status', $noFollowUpStatuses);
             });
 
-        if (in_array($user->role, ['counselor', 'telecaller', 'agent'], true)) {
+        if (in_array($user->role, ['counselor', 'agent'], true)) {
             $base->where(function ($query) use ($user) {
                 if ($user->role === 'agent') {
                     $query->whereHas('customer', function ($customerQuery) use ($user) {
@@ -41,8 +42,6 @@ class WebFollowUpController extends Controller
                     ->orWhereHas('customer', function ($customerQuery) use ($user) {
                         if ($user->role === 'counselor') {
                             $customerQuery->where('assigned_counselor_id', $user->id);
-                        } elseif ($user->role === 'telecaller') {
-                            $customerQuery->where('telecaller_id', $user->id);
                         }
                     });
             });

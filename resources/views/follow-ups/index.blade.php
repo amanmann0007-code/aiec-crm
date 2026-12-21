@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('page-title', 'My Follow-Ups')
+@section('page-title', 'Follow-Ups')
 
 @section('content')
 @php
@@ -37,7 +37,7 @@
         <table class="table mb-0">
             <thead>
                 <tr>
-                    <th>Name</th><th>PID</th><th>Phone</th><th>Source</th><th>Status</th><th>Follow-up</th><th>Last remark</th><th></th>
+                    <th>Name</th><th>PID</th><th>Phone</th><th>Source</th><th>Status</th><th>Owner</th><th>Follow-up</th><th>Last remark</th><th></th>
                 </tr>
             </thead>
             <tbody>
@@ -59,6 +59,7 @@
                         @endif
                     </td>
                     <td><span class="badge {{ $statusBadgeClass($c->status) }}">{{ ucwords($c->status) }}</span></td>
+                    <td>{{ optional($f->user)->name ?? '--' }}</td>
                     <td>{{ $followDate }}</td>
                     <td class="small text-muted">{{ Str::limit($row['last_remark'] ?? '--', 60) }}</td>
                     <td class="text-nowrap">
@@ -66,7 +67,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="8" class="text-muted text-center py-3">None</td></tr>
+                <tr><td colspan="9" class="text-muted text-center py-3">None</td></tr>
             @endforelse
             </tbody>
         </table>

@@ -11,15 +11,9 @@ class FollowUpController extends Controller
 {
     public function index(Request $request)
     {
-        $user = $request->user();
-
         $base = FollowUp::query()
             ->with(['customer:id,pid,name,phone,status', 'customer.remarks'])
             ->where('status', 'pending');
-
-        if (in_array($user->role, ['counselor', 'telecaller'], true)) {
-            $base->where('user_id', $user->id);
-        }
 
         $today = now()->toDateString();
 
