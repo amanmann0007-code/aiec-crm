@@ -342,21 +342,19 @@
                     <a href="{{ route('customers.create') }}">Add Customer</a>
                 @endif
             @endif
-            @if(auth()->user()->role !== 'receptionist')
-                <a href="{{ route('follow-ups.index') }}" class="sidebar-link-with-badge {{ request()->routeIs('follow-ups.*') ? 'active' : '' }}">
-                    <span>My Follow-Ups</span>
-                    @if(($overdueFollowUpsCount ?? 0) > 0 || ($todayFollowUpsCount ?? 0) > 0)
-                        <span class="sidebar-badge-group">
-                            @if(($overdueFollowUpsCount ?? 0) > 0)
-                                <span class="sidebar-count-badge">{{ $overdueFollowUpsCount > 99 ? '99+' : $overdueFollowUpsCount }}</span>
-                            @endif
-                            @if(($todayFollowUpsCount ?? 0) > 0)
-                                <span class="sidebar-count-badge today">{{ $todayFollowUpsCount > 99 ? '99+' : $todayFollowUpsCount }}</span>
-                            @endif
-                        </span>
-                    @endif
-                </a>
-            @endif
+            <a href="{{ route('follow-ups.index') }}" class="sidebar-link-with-badge {{ request()->routeIs('follow-ups.*') ? 'active' : '' }}">
+                <span>Follow-Ups</span>
+                @if(($overdueFollowUpsCount ?? 0) > 0 || ($todayFollowUpsCount ?? 0) > 0)
+                    <span class="sidebar-badge-group">
+                        @if(($overdueFollowUpsCount ?? 0) > 0)
+                            <span class="sidebar-count-badge">{{ $overdueFollowUpsCount > 99 ? '99+' : $overdueFollowUpsCount }}</span>
+                        @endif
+                        @if(($todayFollowUpsCount ?? 0) > 0)
+                            <span class="sidebar-count-badge today">{{ $todayFollowUpsCount > 99 ? '99+' : $todayFollowUpsCount }}</span>
+                        @endif
+                    </span>
+                @endif
+            </a>
             @if(in_array(auth()->user()->role, ['admin', 'director'], true))
                 <a href="{{ route('users.index') }}" class="{{ request()->routeIs('users.*') ? 'active' : '' }}">Users</a>
             @endif
