@@ -8,11 +8,14 @@ use App\Models\CustomerFee;
 use App\Models\Notification;
 use App\Models\Remark;
 use App\Services\ActivityLogger;
+use App\Services\CustomerIdentityDocument;
 use App\Services\RegistrationConfirmationNotifier;
 use App\Support\CustomerProfileLock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class WebCustomerFeeController extends Controller
 {
@@ -64,15 +67,23 @@ class WebCustomerFeeController extends Controller
             'amount' => ['required', 'numeric', 'min:0.01', 'max:999999999.99'],
             'purpose' => ['required', 'string', 'max:255'],
             'payment_method' => ['required', 'in:online,cash,cheque'],
+            'payment_proof' => [Rule::requiredIf($request->input('payment_method') === 'online'), 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:20480'],
         ]);
 
-        $fee = DB::transaction(function () use ($customer, $validated) {
+        $proof = null;
+        if ($request->hasFile('payment_proof')) {
+            $proof = CustomerIdentityDocument::store($customer, $request->file('payment_proof'), Auth::id(), 'Fee proof');
+        }
+
+        try {
+            $fee = DB::transaction(function () use ($customer, $validated, $proof) {
             $fee = CustomerFee::create([
                 'customer_id' => $customer->id,
                 'amount' => $validated['amount'],
                 'purpose' => trim($validated['purpose']),
                 'payment_method' => $validated['payment_method'],
                 'created_by' => Auth::id(),
+                'proof_document_id' => $proof ? $proof->id : null,
             ]);
 
             $direction = $fee->isRefund() ? 'Refund' : 'Fee';
@@ -85,7 +96,14 @@ class WebCustomerFeeController extends Controller
             ]);
 
             return $fee;
-        });
+            });
+        } catch (\Throwable $exception) {
+            if ($proof) {
+                Storage::disk('local')->delete($proof->file_path);
+                $proof->delete();
+            }
+            throw $exception;
+        }
 
         $direction = $fee->isRefund() ? 'refund' : 'fee';
         ActivityLogger::log(

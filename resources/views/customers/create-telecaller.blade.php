@@ -6,7 +6,7 @@
 <div class="card shadow-sm col-lg-8">
     <div class="card-body">
         <p class="text-muted">Add a new lead with basic details. You will only see leads you create.</p>
-        <form method="POST" action="{{ route('customers.store-telecaller') }}">
+        <form method="POST" action="{{ route('customers.store-telecaller') }}" enctype="multipart/form-data">
             @csrf
             <div class="row g-3">
                 <div class="col-md-6">
@@ -59,6 +59,9 @@
                            value="{{ old('visit_date') }}">
                     @error('visit_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
+            </div>
+            <div class="mt-3">
+                @include('partials.file-drop', ['fieldName' => 'identity_proof', 'fieldLabel' => 'Identity proof', 'requiredFile' => false])
             </div>
             <div class="mt-4">
                 <button type="submit" class="btn btn-primary">Add Lead</button>

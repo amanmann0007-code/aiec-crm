@@ -14,6 +14,7 @@ class CustomerFee extends Model
         'amount',
         'purpose',
         'payment_method',
+        'proof_document_id',
         'created_by',
     ];
 
@@ -29,6 +30,11 @@ class CustomerFee extends Model
     public function user()
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function proofDocument()
+    {
+        return $this->belongsTo(Document::class, 'proof_document_id');
     }
 
     public function isRefund(): bool

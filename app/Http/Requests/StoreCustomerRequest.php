@@ -49,6 +49,7 @@ class StoreCustomerRequest extends FormRequest
             'lead_id' => ['nullable', 'integer', 'exists:customers,id'],
             'entry_id' => ['nullable', 'integer', 'exists:customer_entries,id'],
             'name' => 'required|string|max:255',
+            'identity_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:20480'],
             'phone' => ['required', 'string', 'max:30', $phoneRule],
             'phone_country_code' => ['sometimes', 'required', Rule::in(array_values(config('phone.calling_codes', [])))],
             'email' => 'required|email|max:255',

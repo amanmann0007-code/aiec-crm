@@ -13,6 +13,7 @@ use App\Models\Notification;
 use App\Models\Qualification;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\CustomerIdentityDocument;
 use App\Support\CustomerProfileLock;
 use App\Services\PidGenerator;
 use Illuminate\Http\Request;
@@ -162,6 +163,10 @@ class WebCustomerController extends Controller
             ]);
         });
 
+        if ($request->hasFile('identity_proof')) {
+            CustomerIdentityDocument::store($customer, $request->file('identity_proof'), Auth::id());
+        }
+
         ActivityLogger::log(Auth::id(), 'ADD_LEAD', 'Telecaller added lead ' . $customer->activitySummary(), $customer->id);
 
         return redirect()->route('customers.show', $customer)->with('success', 'Lead added successfully.');
@@ -198,7 +203,7 @@ class WebCustomerController extends Controller
             $entryId = $validated['entry_id'] ?? null;
             $previousDiscountCode = null;
             $refusalCountries = $validated['refusal_countries'] ?? [];
-            $customerFields = collect($validated)->except(['lead_id', 'entry_id', 'refusal_countries'])->all();
+            $customerFields = collect($validated)->except(['lead_id', 'entry_id', 'refusal_countries', 'identity_proof'])->all();
             $customerFields['status'] = 'assigned';
             $customerFields['english_test'] = $customerFields['english_test'] ?? 'no';
             $customerFields['previous_refusal'] = $customerFields['previous_refusal'] ?? 'no';
@@ -284,6 +289,10 @@ class WebCustomerController extends Controller
 
             return $customer;
         });
+
+        if ($request->hasFile('identity_proof')) {
+            CustomerIdentityDocument::store($customer, $request->file('identity_proof'), Auth::id());
+        }
 
         if ($customer->email && $customer->wasRecentlyCreated) {
             app(RegistrationConfirmationNotifier::class)->sendWelcomeEmail($customer);
@@ -515,6 +524,7 @@ class WebCustomerController extends Controller
                 $feeQuery->latest('id');
             },
             'fees.user',
+            'fees.proofDocument',
             'discountCodeRecord',
             'documents.uploader',
             'followUps',

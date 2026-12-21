@@ -49,11 +49,12 @@ class WebDocumentController extends Controller
 
         $this->authorizeCustomerAccess($customer);
 
-        if (!Storage::disk('public')->exists($document->file_path)) {
+        $disk = $document->storage_disk ?: 'public';
+        if (!Storage::disk($disk)->exists($document->file_path)) {
             abort(404, 'Document file not found.');
         }
 
-        return Storage::disk('public')->response($document->file_path, $document->document_name);
+        return Storage::disk($disk)->response($document->file_path, $document->document_name);
     }
 
     public function destroy(Document $document)
@@ -66,7 +67,7 @@ class WebDocumentController extends Controller
         if ($customer) {
             CustomerProfileLock::assertEditable($customer);
         }
-        Storage::disk('public')->delete($document->file_path);
+        Storage::disk($document->storage_disk ?: 'public')->delete($document->file_path);
         ActivityLogger::log(
             Auth::id(),
             'DELETE_DOCUMENT',

@@ -5,6 +5,7 @@ use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DiscountCodeAdminController;
 use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\EarningsController;
 use App\Http\Controllers\GoogleChatSettingsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PublicCustomerEntryController;
@@ -37,6 +38,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
+    Route::get('/earnings', [EarningsController::class, 'index'])->name('earnings.index')->middleware('role:admin,director');
     Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
     Route::get('/expenses/{expense}/attachment', [ExpenseController::class, 'attachment'])->name('expenses.attachment');
 

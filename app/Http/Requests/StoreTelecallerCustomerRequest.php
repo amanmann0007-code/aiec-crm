@@ -26,6 +26,7 @@ class StoreTelecallerCustomerRequest extends FormRequest
     {
         return [
             'name' => 'required|string|max:255',
+            'identity_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:20480'],
             'phone' => ['required', 'string', 'max:30', Rule::unique('customers', 'phone')],
             'phone_country_code' => ['sometimes', 'required', Rule::in(array_values(config('phone.calling_codes', [])))],
             'email' => ['required', 'email', 'max:255'],

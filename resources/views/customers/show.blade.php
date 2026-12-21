@@ -25,6 +25,14 @@
                 <p><strong>Phone:</strong> <span class="phone-highlight">{{ $customer->phone }}</span></p>
                 <p><strong>Email:</strong> {{ $customer->email ?? '—' }}</p>
                 <p><strong>Passport / Aadhaar:</strong> {{ $customer->passport ?? '—' }}</p>
+                <div class="mb-3">
+                    <strong>Documents</strong>
+                    @forelse($customer->documents as $document)
+                        <div><a href="{{ route('documents.show', $document) }}" target="_blank" rel="noopener">{{ $document->document_name }}</a></div>
+                    @empty
+                        <div class="text-muted">No documents uploaded</div>
+                    @endforelse
+                </div>
                 <p><strong>DOB:</strong> {{ $customer->dob ?? '—' }}</p>
                 <p><strong>Gender:</strong> {{ $customer->gender ? ucfirst($customer->gender) : '—' }}</p>
                 <p><strong>Marital Status:</strong> {{ $customer->marital_status ? ucfirst($customer->marital_status) : '—' }}</p>
@@ -374,7 +382,7 @@
             <div class="card-header">Fees</div>
             <div class="card-body">
                 @if($canAddFees && !$profileLocked)
-                    <form method="POST" action="{{ route('customers.fees.store', $customer) }}" class="fees-entry-form mb-3">
+                    <form method="POST" action="{{ route('customers.fees.store', $customer) }}" class="fees-entry-form mb-3" enctype="multipart/form-data">
                         @csrf
                         <div class="fees-entry-field">
                             <label for="fee_amount" class="form-label small">Amount</label>
@@ -399,6 +407,9 @@
                         <div class="fees-entry-action">
                             <label class="form-label small fees-entry-action-label">Add</label>
                             <button type="submit" class="btn btn-sm btn-primary w-100">Add</button>
+                        </div>
+                        <div id="payment-proof-wrap" class="w-100 {{ old('payment_method') === 'online' ? '' : 'd-none' }}">
+                            @include('partials.file-drop', ['fieldName' => 'payment_proof', 'fieldLabel' => 'Online payment proof', 'requiredFile' => true])
                         </div>
                     </form>
                 @endif
@@ -426,6 +437,7 @@
                                 <th>Payment Method</th>
                                 <th>Added By</th>
                                 <th>Date</th>
+                                <th>Proof</th>
                                 <th class="text-end">Amount</th>
                             </tr>
                         </thead>
@@ -437,17 +449,18 @@
                                 <td>{{ $fee->payment_method ? ucfirst($fee->payment_method) : '—' }}</td>
                                 <td>{{ optional($fee->user)->name ?? '--' }}</td>
                                 <td>{{ optional($fee->created_at)->format('d M Y') }}</td>
+                                <td>@if($fee->proofDocument)<a href="{{ route('documents.show', $fee->proofDocument) }}" target="_blank" rel="noopener">View proof</a>@else — @endif</td>
                                 <td class="text-end fw-semibold">
                                     {{ $isRefund ? '- ' : '' }}{{ number_format((float) $fee->amount, 2) }}
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="text-center text-muted py-3">No fees added yet.</td></tr>
+                            <tr><td colspan="6" class="text-center text-muted py-3">No fees added yet.</td></tr>
                         @endforelse
                         </tbody>
                         <tfoot>
                             <tr>
-                                <th colspan="3">
+                                <th colspan="4">
                                     @if($canAddFees)
                                         <a href="{{ route('customers.fees.receipt', $customer) }}"
                                            target="_blank"
@@ -646,6 +659,19 @@ document.addEventListener('DOMContentLoaded', function () {
                 : [])
         });
     }
+
+    const paymentMethod = document.getElementById('fee_payment_method');
+    const paymentProofWrap = document.getElementById('payment-proof-wrap');
+    const paymentProof = document.getElementById('payment_proof');
+    function updatePaymentProof() {
+        if (!paymentMethod || !paymentProofWrap || !paymentProof) return;
+        const online = paymentMethod.value === 'online';
+        paymentProofWrap.classList.toggle('d-none', !online);
+        paymentProof.required = online;
+        paymentProof.disabled = !online;
+    }
+    paymentMethod?.addEventListener('change', updatePaymentProof);
+    updatePaymentProof();
 
     const documentDropZone = document.getElementById('document-drop-zone');
     const documentUploadInput = document.getElementById('document-upload-input');

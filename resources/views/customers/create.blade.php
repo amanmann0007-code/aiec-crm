@@ -5,7 +5,7 @@
 @section('content')
 <div class="card shadow-sm">
     <div class="card-body">
-        <form method="POST" action="{{ route('customers.store') }}" id="customer-form">
+        <form method="POST" action="{{ route('customers.store') }}" id="customer-form" enctype="multipart/form-data">
             @csrf
             @php
                 $isAgentUser = auth()->user()->role === 'agent';
@@ -304,6 +304,9 @@
                 </div>
             </div>
 
+            <div class="mt-3">
+                @include('partials.file-drop', ['fieldName' => 'identity_proof', 'fieldLabel' => 'Identity proof', 'requiredFile' => false])
+            </div>
             <div class="mt-4">
                 <button type="submit" class="btn btn-primary">Create Customer</button>
                 <a href="{{ route('customers.index') }}" class="btn btn-link">Cancel</a>
