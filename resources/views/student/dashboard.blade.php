@@ -31,10 +31,6 @@
                     <dd class="col-7">{{ $student->visa_type ?: '--' }}</dd>
                     <dt class="col-5 text-muted">Duration</dt>
                     <dd class="col-7">{{ $student->duration_label ?: '--' }}</dd>
-                    <dt class="col-5 text-muted">Intake</dt>
-                    <dd class="col-7">
-                        {{ trim(($student->intake_month ?: '') . ' ' . ($student->intake_year ?: '')) ?: '--' }}
-                    </dd>
                     <dt class="col-5 text-muted">Start date</dt>
                     <dd class="col-7">{{ optional($student->course_start_date)->format('d M Y') ?: '--' }}</dd>
                     <dt class="col-5 text-muted">End date</dt>
@@ -46,7 +42,7 @@
                         @if($student->certificate)
                             {{ $student->certificate->certificate_number }}
                         @else
-                            --
+                            "not issued yet"
                         @endif
                     </dd>
                 </dl>
