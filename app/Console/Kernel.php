@@ -15,6 +15,7 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
+        $schedule->command('courses:send-schedule-emails')->everyTenMinutes()->withoutOverlapping(30);
         $schedule->command('followups:send-reminders')->everyTenMinutes();
     }
 

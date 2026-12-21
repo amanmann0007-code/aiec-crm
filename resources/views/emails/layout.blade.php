@@ -22,6 +22,7 @@
         </tr>
         <tr>
             <td style="padding:18px 32px;background:#f8fafc;border-top:1px solid #e2e8f0;color:#64748b;font-size:12px;line-height:1.6;">
+                @if(config('company.gst_number'))<div>GST Number {{ config('company.gst_number') }}</div>@endif
                 @if(config('company.phone'))<div>{{ config('company.phone') }}</div>@endif
                 @if(config('company.email'))<div>{{ config('company.email') }}</div>@endif
                 @if(config('company.website'))<div><a href="{{ config('company.website') }}" style="color:#173a66;">{{ config('company.website') }}</a></div>@endif

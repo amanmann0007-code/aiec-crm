@@ -3,6 +3,7 @@
 return [
     'name' => 'Maan Multi Skill Education Institute',
     'crm_name' => 'Maan MSEI CRM',
+    'gst_number' => '03ITHPS1739C1ZP',
     'tagline' => 'Skills today. A brighter tomorrow.',
     'subtitle' => '+91 83603 45633',
     'logo_path' => 'images/Logo.png',

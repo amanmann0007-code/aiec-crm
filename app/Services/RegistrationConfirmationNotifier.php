@@ -94,6 +94,33 @@ class RegistrationConfirmationNotifier
         );
     }
 
+    public function sendScheduledCourseEmail(Customer $customer, string $stage): bool
+    {
+        $customer->load(['fees', 'discountCodeRecord']);
+        $netFees = $customer->netFees();
+        $paid = $customer->feesPaidTotal();
+        $balance = $customer->feesDue();
+        $subjects = [
+            'early' => 'Course fee reminder',
+            'midpoint' => 'Course midpoint update',
+            'final' => 'Course completion and fee reminder',
+        ];
+        return $this->sendTemplatedEmail(
+            $customer,
+            'scheduled ' . $stage,
+            $subjects[$stage] . ' | ' . config('company.name'),
+            'emails.course-reminder',
+            compact('stage', 'netFees', 'paid', 'balance'),
+            'Hello ' . $customer->name . ",\n\n"
+                . ($stage === 'midpoint' ? 'Congratulations on reaching your course midpoint.' : ($stage === 'final' ? 'Your course is nearing completion.' : 'This is a reminder about your outstanding course fees.')) . "\n"
+                . 'Course: ' . $customer->visa_type . "\n"
+                . 'Net fees: ' . $this->money($netFees) . "\n"
+                . 'Paid: ' . $this->money($paid) . "\n"
+                . 'Remaining balance: ' . $this->money($balance) . "\n\n"
+                . ($balance > 0 ? 'Please pay online or in cash at the institute. Reply to this email if you need assistance.' : 'Your fees are paid in full. Thank you.')
+        );
+    }
+
     public function sendCourseCompletionEmail(Customer $customer, Certificate $certificate): void
     {
         $certificateUrl = route('certificates.show', $certificate->certificate_number);
@@ -125,7 +152,7 @@ class RegistrationConfirmationNotifier
         string $view,
         array $viewData,
         string $plainText
-    ): void {
+    ): bool {
         $config = config('services.google_gmail');
         $clientId = trim((string) ($config['client_id'] ?? ''));
         $clientSecret = trim((string) ($config['client_secret'] ?? ''));
@@ -137,7 +164,7 @@ class RegistrationConfirmationNotifier
                 'customer_id' => $customer->id,
                 'email_type' => $emailType,
             ]);
-            return;
+            return false;
         }
 
         if (!$customer->email) {
@@ -145,7 +172,7 @@ class RegistrationConfirmationNotifier
                 'customer_id' => $customer->id,
                 'email_type' => $emailType,
             ]);
-            return;
+            return false;
         }
 
         try {
@@ -167,7 +194,7 @@ class RegistrationConfirmationNotifier
                     'oauth_error' => $tokenResponse->json('error'),
                     'oauth_error_description' => $tokenResponse->json('error_description'),
                 ]);
-                return;
+                return false;
             }
 
             $html = view($view, array_merge(['customer' => $customer], $viewData))->render();
@@ -226,7 +253,7 @@ class RegistrationConfirmationNotifier
                     'api_error_status' => $error['status'] ?? null,
                     'api_error_message' => $error['message'] ?? null,
                 ]);
-                return;
+                return false;
             }
 
             Log::info('Gmail API accepted the customer notification email.', [
@@ -234,6 +261,7 @@ class RegistrationConfirmationNotifier
                 'email_type' => $emailType,
                 'message_id' => $response->json('id'),
             ]);
+            return true;
         } catch (\Throwable $e) {
             Log::error('Gmail API customer notification request failed.', [
                 'customer_id' => $customer->id,
@@ -241,6 +269,7 @@ class RegistrationConfirmationNotifier
                 'exception' => get_class($e),
             ]);
         }
+        return false;
     }
 
     private function money($amount): string
