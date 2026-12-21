@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Facades\Hash;
 
-class Customer extends Model
+class Customer extends Authenticatable
 {
     use HasFactory;
 
@@ -65,7 +67,13 @@ class Customer extends Model
         'created_by',
     ];
 
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
     protected $casts = [
+        'password_changed_at' => 'datetime',
         'visit_date' => 'date',
         'course_start_date' => 'date',
         'course_end_date' => 'date',
@@ -77,6 +85,35 @@ class Customer extends Model
         'margin' => 'decimal:2',
         'total_fees' => 'decimal:2',
     ];
+
+    /**
+     * Default student password: DDMMYYYY from DOB, with a fixed fallback.
+     */
+    public function defaultStudentPassword(): string
+    {
+        if ($this->dob) {
+            $date = Carbon::parse($this->dob);
+
+            if ($date->year > 1900) {
+                return $date->format('dmY');
+            }
+        }
+
+        return '01011990';
+    }
+
+    /**
+     * Used by the student auth guard until the student sets their own password.
+     */
+    public function getAuthPassword()
+    {
+        return $this->password ?: Hash::make($this->defaultStudentPassword());
+    }
+
+    public function hasChangedStudentPassword(): bool
+    {
+        return !empty($this->password_changed_at);
+    }
 
     public function getDurationLabelAttribute(): ?string
     {
@@ -211,7 +248,16 @@ class Customer extends Model
     protected static function booted()
     {
         static::updating(function (Customer $customer) {
-            if ($customer->getOriginal('certificate_issued_at') && $customer->isDirty()) {
+            if (!$customer->getOriginal('certificate_issued_at') || !$customer->isDirty()) {
+                return;
+            }
+
+            $nonAuthChanges = array_diff(
+                array_keys($customer->getDirty()),
+                ['password', 'password_changed_at', 'remember_token']
+            );
+
+            if ($nonAuthChanges) {
                 abort(423, 'This candidate profile is locked because a certificate has been issued.');
             }
         });

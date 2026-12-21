@@ -33,6 +33,9 @@
                         </div>
                         <button type="submit" class="btn btn-primary w-100" style="background-color: #1a4d8f; border-color: #1a4d8f;">Login</button>
                     </form>
+                    <div class="mt-3 text-center">
+                        <a href="{{ route('student.login') }}">Student login</a>
+                    </div>
                 </div>
             </div>
         </div>

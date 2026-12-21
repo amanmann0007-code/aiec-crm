@@ -11,6 +11,8 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PublicCustomerEntryController;
 use App\Http\Controllers\QualificationAdminController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\StudentAuthController;
+use App\Http\Controllers\StudentPortalController;
 use App\Http\Controllers\UserAdminController;
 use App\Http\Controllers\UserMentionController;
 use App\Http\Controllers\WebCustomerFeeController;
@@ -32,6 +34,17 @@ Route::get('/certificate/{certificateNumber}', [CertificateController::class, 's
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
+});
+
+// Student portal uses its own guard backed by customer records.
+Route::get('/student/login', [StudentAuthController::class, 'showLogin'])->name('student.login');
+Route::post('/student/login', [StudentAuthController::class, 'login'])->name('student.login.submit')->middleware('throttle:6,1');
+
+Route::middleware('auth:student')->prefix('student')->name('student.')->group(function () {
+    Route::get('/dashboard', [StudentPortalController::class, 'index'])->name('dashboard')->middleware('student.changed');
+    Route::get('/password', [StudentPortalController::class, 'showPassword'])->name('password.edit');
+    Route::post('/password', [StudentPortalController::class, 'updatePassword'])->name('password.update');
+    Route::post('/logout', [StudentAuthController::class, 'logout'])->name('logout');
 });
 
 Route::middleware('auth')->group(function () {
