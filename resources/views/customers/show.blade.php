@@ -26,12 +26,19 @@
                 <p><strong>Email:</strong> {{ $customer->email ?? '—' }}</p>
                 <p><strong>Passport / Aadhaar:</strong> {{ $customer->passport ?? '—' }}</p>
                 <div class="mb-3">
-                    <strong>Documents</strong>
-                    @forelse($customer->documents as $document)
+                    <strong>Identity proof</strong>
+                    @forelse($customer->documents->where('category', 'identity') as $document)
                         <div><a href="{{ route('documents.show', $document) }}" target="_blank" rel="noopener">{{ $document->document_name }}</a></div>
                     @empty
-                        <div class="text-muted">No documents uploaded</div>
+                        <div class="text-muted">No identity proof uploaded</div>
                     @endforelse
+                    @if(!$profileLocked)
+                        <form method="POST" action="{{ route('customers.identity.store', $customer) }}" enctype="multipart/form-data" class="mt-2">
+                            @csrf
+                            @include('partials.file-drop', ['fieldName' => 'identity_proof', 'fieldLabel' => 'Upload identity proof', 'requiredFile' => true])
+                            <button type="submit" class="btn btn-sm btn-outline-primary mt-2">Save identity proof</button>
+                        </form>
+                    @endif
                 </div>
                 <p><strong>DOB:</strong> {{ $customer->dob ?? '—' }}</p>
                 <p><strong>Gender:</strong> {{ $customer->gender ? ucfirst($customer->gender) : '—' }}</p>
@@ -244,7 +251,7 @@
                 </form>
                 @endif
                 <ul class="list-group list-group-flush mt-3">
-                    @forelse($customer->documents as $doc)
+                    @forelse($customer->documents->where('category', '!=', 'fee') as $doc)
                         <li class="list-group-item d-flex justify-content-between align-items-center px-0">
                             <a href="{{ route('documents.show', $doc) }}" target="_blank">{{ $doc->document_name }}</a>
                             @if(auth()->user()->role === 'admin' && !$profileLocked)

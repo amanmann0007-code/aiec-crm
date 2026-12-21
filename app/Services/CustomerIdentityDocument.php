@@ -18,6 +18,7 @@ class CustomerIdentityDocument
                 'document_name' => $label . ' - ' . $file->getClientOriginalName(),
                 'file_path' => $path,
                 'storage_disk' => 'local',
+                'category' => $label === 'Fee proof' ? 'fee' : 'identity',
             ]);
         } catch (\Throwable $exception) {
             \Illuminate\Support\Facades\Storage::disk('local')->delete($path);

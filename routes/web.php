@@ -106,6 +106,7 @@ Route::middleware('auth')->group(function () {
         ->name('customers.agent-commercial.quotation')
         ->middleware('role:admin,director,agent');
     Route::post('/customers/{customer}/documents', [WebDocumentController::class, 'store'])->name('customers.documents.store');
+    Route::post('/customers/{customer}/identity-proof', [WebDocumentController::class, 'storeIdentity'])->name('customers.identity.store');
     Route::get('/documents/{document}', [WebDocumentController::class, 'show'])->name('documents.show');
     Route::delete('/documents/{document}', [WebDocumentController::class, 'destroy'])->name('documents.destroy');
 

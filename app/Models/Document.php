@@ -11,7 +11,7 @@ class Document extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['customer_id', 'uploaded_by', 'document_name', 'file_path', 'storage_disk'];
+    protected $fillable = ['customer_id', 'uploaded_by', 'document_name', 'file_path', 'storage_disk', 'category'];
 
     public function customer()
     {

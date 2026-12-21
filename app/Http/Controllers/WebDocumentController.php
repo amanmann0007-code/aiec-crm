@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Models\Document;
 use App\Services\ActivityLogger;
+use App\Services\CustomerIdentityDocument;
 use App\Support\CustomerProfileLock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,6 +13,21 @@ use Illuminate\Support\Facades\Storage;
 
 class WebDocumentController extends Controller
 {
+    public function storeIdentity(Request $request, Customer $customer)
+    {
+        $this->authorizeCustomerAccess($customer);
+        CustomerProfileLock::assertEditable($customer);
+
+        $request->validate([
+            'identity_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:20480'],
+        ]);
+
+        CustomerIdentityDocument::store($customer, $request->file('identity_proof'), Auth::id());
+        ActivityLogger::log(Auth::id(), 'UPLOAD_DOCUMENT', 'Uploaded identity proof for ' . $customer->activitySummary(), $customer->id);
+
+        return back()->with('success', 'Identity proof uploaded.');
+    }
+
     public function store(Request $request, Customer $customer)
     {
         $this->authorizeCustomerAccess($customer);
@@ -32,6 +48,7 @@ class WebDocumentController extends Controller
                 'uploaded_by' => Auth::id(),
                 'document_name' => $documentName,
                 'file_path' => $path,
+                'category' => 'general',
             ]);
             ActivityLogger::log(Auth::id(), 'UPLOAD_DOCUMENT', "Uploaded {$documentName} on {$customer->activitySummary()}", $customer->id);
         }
