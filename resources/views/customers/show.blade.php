@@ -316,6 +316,9 @@
                                 <option value="">—</option>
                                 @php
                                     $remarkStatusOptions = config('crm.remark_statuses', []);
+                                    if (!in_array(auth()->user()->role, config('crm.completion_allowed_roles', []), true)) {
+                                        $remarkStatusOptions = array_values(array_diff($remarkStatusOptions, ['completed']));
+                                    }
                                 @endphp
                                 @foreach($remarkStatusOptions as $st)
                                     <option value="{{ $st }}" {{ old('status_update') == $st ? 'selected' : '' }}>{{ ucwords($st) }}</option>

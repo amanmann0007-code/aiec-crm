@@ -51,6 +51,12 @@ class WebRemarkController extends Controller
         $remarkStatusOptions = $this->remarkStatusOptions();
         $isCompleting = $request->input('status_update') === 'completed';
 
+        if ($isCompleting && !in_array(Auth::user()->role, config('crm.completion_allowed_roles', []), true)) {
+            return back()
+                ->withErrors(['status_update' => 'You do not have permission to mark a customer as completed.'])
+                ->withInput();
+        }
+
         $validated = $request->validate([
             'message' => 'required|string',
             'status_update' => ['required', Rule::in($remarkStatusOptions)],
@@ -161,7 +167,13 @@ class WebRemarkController extends Controller
 
     private function remarkStatusOptions(): array
     {
-        return config('crm.remark_statuses', []);
+        $options = config('crm.remark_statuses', []);
+
+        if (!in_array(Auth::user()->role, config('crm.completion_allowed_roles', []), true)) {
+            $options = array_values(array_diff($options, ['completed']));
+        }
+
+        return $options;
     }
 
     private function googleChatRemarkMessage(string $actorName, Customer $customer, string $message, ?string $status): string

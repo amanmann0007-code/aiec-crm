@@ -140,6 +140,9 @@ return [
         'will visit',
     ],
 
+    // Roles allowed to mark a customer completed and issue a certificate.
+    'completion_allowed_roles' => ['admin', 'counselor', 'director', 'agent'],
+
     'certificate_grades' => ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C'],
 
     'visiting_client_statuses' => [
