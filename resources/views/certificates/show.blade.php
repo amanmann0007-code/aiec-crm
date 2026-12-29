@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Certificate {{ $certificate->certificate_number }}</title>
     <style>
-        @font-face { font-family: 'Lonia Latter'; src: url('{{ asset('fonts/LoniaLatterCursiveSignature-nAW30.otf') }}') format('opentype'); font-style: normal; font-weight: normal; font-display: swap; }
+        @font-face { font-family: 'Qaskin Black'; src: url('{{ asset('fonts/QaskinBlackPersonalUse-5wLG.ttf') }}') format('truetype'); font-style: normal; font-weight: normal; font-display: swap; }
         * { box-sizing: border-box; }
         body { margin: 0; padding: 24px; background: #eef2f6; color: #172033; font-family: Georgia, 'Times New Roman', serif; }
         .toolbar { max-width: 1120px; margin: 0 auto 16px; display: flex; justify-content: flex-end; gap: 10px; font-family: Arial, sans-serif; }
@@ -24,7 +24,7 @@
         h1 { margin: 10px 0 6px; color: #173a66; font-size: 44px; letter-spacing: .06em; text-transform: uppercase; }
         .subtitle { color: #a17c2c; font: 600 15px Arial, sans-serif; letter-spacing: .25em; text-transform: uppercase; }
         .presented { margin: 34px 0 8px; color: #606c7b; font: 15px Arial, sans-serif; }
-        .candidate { margin: 0 auto 8px; color: #173a66; font: normal 115px 'Lonia Latter', 'Segoe Script', 'Brush Script MT', cursive; line-height: 1.1; }
+        .candidate { margin: 0 auto 8px; color: #173a66; font: normal 115px 'Qaskin Black', 'Segoe Script', 'Brush Script MT', cursive; line-height: 1.1; }
         .parent { color: #596579; font-size: 16px; }
         .body-copy { max-width: 800px; margin: 24px auto; font-size: 19px; line-height: 1.7; }
         .course { color: #173a66; font-weight: bold; }
