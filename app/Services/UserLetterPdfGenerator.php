@@ -208,14 +208,14 @@ class UserLetterPdfGenerator
     {
         $pdf->SetTextColor(30, 41, 59);
         $pdf->SetFont('Arial', 'B', 10);
-        $pdf->SetXY(118, 238);
+        $pdf->SetXY(118, 241);
         $pdf->Cell(70, 6, 'For ' . $this->ascii(config('company.name', 'Maan Multi Skill Education Institute')), 0, 1, 'L');
 
         $pdf->SetDrawColor(71, 85, 105);
-        $pdf->Line(118, 253, 188, 253);
+        $pdf->Line(118, 256, 188, 256);
 
         $pdf->SetFont('Arial', '', 9.5);
-        $pdf->SetXY(118, 255);
+        $pdf->SetXY(118, 258);
         $pdf->Cell(70, 6, 'Director / Authorized Signatory', 0, 1, 'L');
     }
 
