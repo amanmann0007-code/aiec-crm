@@ -24,7 +24,7 @@
         h1 { margin: 10px 0 6px; color: #173a66; font-size: 44px; letter-spacing: .06em; text-transform: uppercase; }
         .subtitle { color: #a17c2c; font: 600 15px Arial, sans-serif; letter-spacing: .25em; text-transform: uppercase; }
         .presented { margin: 34px 0 8px; color: #606c7b; font: 15px Arial, sans-serif; }
-        .candidate { margin: 0 auto 8px; color: #173a66; font: normal 52px 'Lonia Latter', 'Segoe Script', 'Brush Script MT', cursive; line-height: 1.3; }
+        .candidate { margin: 0 auto 8px; color: #173a66; font: normal 72px 'Lonia Latter', 'Segoe Script', 'Brush Script MT', cursive; line-height: 1.3; }
         .parent { color: #596579; font-size: 16px; }
         .body-copy { max-width: 800px; margin: 24px auto; font-size: 19px; line-height: 1.7; }
         .course { color: #173a66; font-weight: bold; }
@@ -45,7 +45,7 @@
             .logo { width: 36mm; height: 30mm; }
             h1 { font-size: 36px; margin: 6px 0 4px; }
             .presented { margin: 16px 0 6px; }
-            .candidate { font-size: 46px; }
+            .candidate { font-size: 64px; }
             .body-copy { margin: 12px auto; font-size: 17px; line-height: 1.5; }
             .grade { margin: 4px auto 10px; padding: 6px 22px; }
             .signatures { margin-top: 12px; }
@@ -57,7 +57,7 @@
             .certificate { min-height: 0; padding: 36px 22px; border-width: 8px; }
             h1 { font-size: 30px; }
             .logo { height: 100px; }
-            .candidate { font-size: 26px; }
+            .candidate { font-size: 38px; }
             .body-copy { font-size: 16px; }
             .signatures { flex-wrap: wrap; }
         }
