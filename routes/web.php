@@ -16,6 +16,7 @@ use App\Http\Controllers\StudentPortalController;
 use App\Http\Controllers\UserAdminController;
 use App\Http\Controllers\UserFileController;
 use App\Http\Controllers\UserMentionController;
+use App\Http\Controllers\MyProfileController;
 use App\Http\Controllers\WebCustomerFeeController;
 use App\Http\Controllers\WebCustomerEntryController;
 use App\Http\Controllers\WebCustomerController;
@@ -50,6 +51,9 @@ Route::middleware('auth:student')->prefix('student')->name('student.')->group(fu
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/my-profile', [MyProfileController::class, 'show'])->name('my-profile');
+    Route::get('/my-profile/letters/{letter}', [MyProfileController::class, 'showLetter'])->name('my-profile.letters.show');
+    Route::get('/my-profile/documents/{document}', [MyProfileController::class, 'showDocument'])->name('my-profile.documents.show');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
     Route::get('/earnings', [EarningsController::class, 'index'])->name('earnings.index')->middleware('role:admin,director');

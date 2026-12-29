@@ -368,6 +368,7 @@
             @csrf
             <button type="submit" class="btn btn-outline-light btn-sm w-100">Logout</button>
         </form>
+        <a href="{{ route('my-profile') }}" class="mt-2 {{ request()->routeIs('my-profile') ? 'active' : '' }}">My Profile</a>
     </aside>
     <main class="flex-grow-1 p-4">
         <div class="d-md-none mb-3 position-relative global-search-mobile-wrap">
