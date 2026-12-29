@@ -9,8 +9,15 @@
         body { margin: 0; padding: 24px; background: #eef2f6; color: #172033; font-family: Georgia, 'Times New Roman', serif; }
         .toolbar { max-width: 1120px; margin: 0 auto 16px; display: flex; justify-content: flex-end; gap: 10px; font-family: Arial, sans-serif; }
         .toolbar a, .toolbar button { padding: 10px 16px; border: 1px solid #1d4d88; border-radius: 5px; background: #fff; color: #1d4d88; text-decoration: none; cursor: pointer; font-size: 14px; }
-        .certificate { position: relative; max-width: 1120px; min-height: 740px; margin: auto; padding: 56px 72px 48px; overflow: hidden; background: #fff; border: 12px double #b99545; box-shadow: 0 12px 36px rgba(15, 23, 42, .14); text-align: center; }
-        .certificate:before { position: absolute; inset: 14px; border: 1px solid #d8c48d; content: ''; pointer-events: none; }
+        .certificate { position: relative; max-width: 1120px; min-height: 740px; margin: auto; padding: 56px 72px 48px; overflow: hidden; background: #faf7ed; border: 12px double #b99545; box-shadow: 0 12px 36px rgba(15, 23, 42, .14); text-align: center; }
+        .certificate:before { position: absolute; inset: 19px; border: 1px solid #b99545; content: ''; pointer-events: none; }
+        .certificate:after { position: absolute; inset: 23px; border: 3px double #d8c48d; content: ''; pointer-events: none; }
+        .frame-edge { position:absolute; pointer-events:none; color:#a78132; }
+        .frame-edge.horizontal { left:0; width:100%; height:14px; }
+        .frame-edge.vertical { top:0; height:100%; width:14px; }
+        .frame-edge.top { top:0; } .frame-edge.bottom { bottom:0; }
+        .frame-edge.left { left:0; } .frame-edge.right { right:0; }
+        .heading-ornament { display:block; width:210px; height:25px; margin:8px auto 0; color:#b99545; }
         .logo { width: 190px; max-width: 45%; height: 150px; object-fit: contain; }
         .gold-ornament { position: absolute; width: 112px; height: 112px; color: #b99545; pointer-events: none; }
         .gold-ornament.tl { top: 12px; left: 12px; }
@@ -18,7 +25,7 @@
         .gold-ornament.bl { bottom: 12px; left: 12px; transform: scaleY(-1); }
         .gold-ornament.br { bottom: 12px; right: 12px; transform: scale(-1); }
         .institute { margin-top: 8px; font: 600 14px Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #45546b; }
-        h1 { margin: 22px 0 6px; color: #173a66; font-size: 44px; letter-spacing: .06em; text-transform: uppercase; }
+        h1 { margin: 10px 0 6px; color: #173a66; font-size: 44px; letter-spacing: .06em; text-transform: uppercase; }
         .subtitle { color: #a17c2c; font: 600 15px Arial, sans-serif; letter-spacing: .25em; text-transform: uppercase; }
         .presented { margin: 34px 0 8px; color: #606c7b; font: 15px Arial, sans-serif; }
         .candidate { margin: 0 auto 8px; color: #173a66; font-size: 34px; font-weight: bold; text-transform: uppercase; }
@@ -38,7 +45,7 @@
             @page { size: A4 landscape; margin: 8mm; }
             body { padding: 0; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .toolbar { display: none; }
-            .certificate { width: 100%; max-width: none; min-height: 185mm; padding: 30px 52px; border-width: 10px; box-shadow: none; }
+            .certificate { width: 100%; max-width: none; min-height: 185mm; padding: 26px 52px; border-width: 10px; box-shadow: none; }
             h1 { font-size: 38px; }
         }
         @media (max-width: 700px) {
@@ -61,6 +68,17 @@
     <main class="certificate">
         <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
             <defs>
+                <pattern id="gold-repeat" width="24" height="14" patternUnits="userSpaceOnUse">
+                    <g fill="none" stroke="currentColor" stroke-width="1">
+                        <path d="M0 7 Q6 -2 12 7 Q18 16 24 7 M0 7 Q6 16 12 7 Q18 -2 24 7 M0 1 H24 M0 13 H24" />
+                        <path d="M4 7 L8 3 L12 7 L8 11 Z M16 7 L20 3 L24 7 L20 11 Z" />
+                    </g>
+                </pattern>
+                <g id="gold-scroll" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M105 13 Q84 -2 67 10 Q51 24 33 13 Q17 3 3 13 Q18 21 26 13 Q34 5 39 13 Q45 21 55 14 M105 13 Q89 25 75 15 M105 2 Q92 13 105 24" />
+                    <path d="M105 13 Q84 -2 67 10 Q51 24 33 13 Q17 3 3 13 Q18 21 26 13 Q34 5 39 13 Q45 21 55 14" transform="translate(210 0) scale(-1 1)" />
+                    <circle cx="105" cy="13" r="5" />
+                </g>
                 <g id="gold-flower" fill="none" stroke="currentColor" stroke-width="1.4">
                     @for($petal = 0; $petal < 8; $petal++)
                         <ellipse cx="0" cy="-8" rx="3.3" ry="6" transform="rotate({{ $petal * 45 }})" />
@@ -77,13 +95,21 @@
                 </g>
             </defs>
         </svg>
+        @foreach(['top', 'bottom'] as $edge)
+            <svg class="frame-edge horizontal {{ $edge }}" aria-hidden="true"><rect width="100%" height="14" fill="url(#gold-repeat)" /></svg>
+        @endforeach
+        @foreach(['left', 'right'] as $edge)
+            <svg class="frame-edge vertical {{ $edge }}" aria-hidden="true"><g transform="translate(14 0) rotate(90)"><rect width="2000" height="14" fill="url(#gold-repeat)" /></g></svg>
+        @endforeach
         @foreach(['tl', 'tr', 'bl', 'br'] as $corner)
             <svg class="gold-ornament {{ $corner }}" viewBox="0 0 112 112" aria-hidden="true"><use href="#gold-corner" /></svg>
         @endforeach
         <img class="logo" src="{{ asset(config('company.logo_path', 'images/Logo.png')) }}" alt="{{ config('company.name', 'Maan Multi Skill Education Institute') }} logo">
         <div class="institute">{{ config('company.name', 'Maan Multi Skill Education Institute') }}</div>
+        <svg class="heading-ornament" viewBox="0 0 210 26" aria-hidden="true"><use href="#gold-scroll" /></svg>
         <h1>Certificate</h1>
         <div class="subtitle">of course completion</div>
+        <svg class="heading-ornament" viewBox="0 0 210 26" aria-hidden="true"><use href="#gold-scroll" /></svg>
         <div class="certificate-no">Certificate No: <strong>{{ $certificate->certificate_number }}</strong></div>
         <div class="presented">This is to certify that</div>
         <div class="candidate">{{ $certificate->candidate_name }}</div>
