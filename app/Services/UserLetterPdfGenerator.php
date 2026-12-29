@@ -212,10 +212,10 @@ class UserLetterPdfGenerator
         $pdf->Cell(70, 6, 'For ' . $this->ascii(config('company.name', 'Maan Multi Skill Education Institute')), 0, 1, 'L');
 
         $pdf->SetDrawColor(71, 85, 105);
-        $pdf->Line(118, 246, 188, 246);
+        $pdf->Line(118, 249, 188, 249);
 
         $pdf->SetFont('Arial', '', 9.5);
-        $pdf->SetXY(118, 252);
+        $pdf->SetXY(118, 255);
         $pdf->Cell(70, 6, 'Director / Authorized Signatory', 0, 1, 'L');
     }
 
