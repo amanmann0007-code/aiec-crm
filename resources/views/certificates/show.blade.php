@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Certificate {{ $certificate->certificate_number }}</title>
     <style>
+        @font-face { font-family: 'Lonia Latter'; src: url('{{ asset('fonts/LoniaLatterCursiveSignature-nAW30.otf') }}') format('opentype'); font-style: normal; font-weight: normal; font-display: swap; }
         * { box-sizing: border-box; }
         body { margin: 0; padding: 24px; background: #eef2f6; color: #172033; font-family: Georgia, 'Times New Roman', serif; }
         .toolbar { max-width: 1120px; margin: 0 auto 16px; display: flex; justify-content: flex-end; gap: 10px; font-family: Arial, sans-serif; }
@@ -16,12 +17,14 @@
         .certificate .accent { position:absolute; top:0; bottom:0; width:9%; background:#b99545; pointer-events:none; }
         .accent.left { left:1.8%; clip-path:polygon(86% 0, 100% 0, 38% 100%, 24% 100%); }
         .accent.right { right:1.8%; clip-path:polygon(0 0, 14% 0, 76% 100%, 62% 100%); }
+        .certificate .accent { background:linear-gradient(90deg,#9a7025 0%,#d6b76a 38%,#fff0bb 57%,#b99545 80%,#9a7025 100%); }
+        .certificate .accent.right { background:linear-gradient(270deg,#9a7025 0%,#d6b76a 38%,#fff0bb 57%,#b99545 80%,#9a7025 100%); }
         .logo { width: 190px; max-width: 45%; height: 150px; object-fit: contain; }
         .institute { margin-top: 8px; font: 600 14px Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #45546b; }
         h1 { margin: 10px 0 6px; color: #173a66; font-size: 44px; letter-spacing: .06em; text-transform: uppercase; }
         .subtitle { color: #a17c2c; font: 600 15px Arial, sans-serif; letter-spacing: .25em; text-transform: uppercase; }
         .presented { margin: 34px 0 8px; color: #606c7b; font: 15px Arial, sans-serif; }
-        .candidate { margin: 0 auto 8px; color: #173a66; font: italic 42px 'Segoe Script', 'Brush Script MT', 'Lucida Handwriting', cursive; }
+        .candidate { margin: 0 auto 8px; color: #173a66; font: normal 52px 'Lonia Latter', 'Segoe Script', 'Brush Script MT', cursive; line-height: 1.3; }
         .parent { color: #596579; font-size: 16px; }
         .body-copy { max-width: 800px; margin: 24px auto; font-size: 19px; line-height: 1.7; }
         .course { color: #173a66; font-weight: bold; }
@@ -35,11 +38,19 @@
         .certificate-no { text-align: right; font-size: 11px; color: #586476; }
         .digital-signature { margin-top: 14px; text-align: left; color: #626e7d; font: 10px Arial, sans-serif; overflow-wrap: anywhere; }
         @media print {
-            @page { size: A4 landscape; margin: 8mm; }
+            @page { size: 297mm 210mm; margin: 0; }
             body { padding: 0; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .toolbar { display: none; }
-            .certificate { width: 100%; max-width: none; min-height: 185mm; padding: 26px 75px; box-shadow: none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-            h1 { font-size: 38px; }
+            .certificate { width: 297mm; height: 210mm; max-width: none; min-height: 0; margin: 0; padding: 10mm 25mm 8mm; box-shadow: none; break-inside: avoid; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+            .logo { width: 36mm; height: 30mm; }
+            h1 { font-size: 36px; margin: 6px 0 4px; }
+            .presented { margin: 16px 0 6px; }
+            .candidate { font-size: 46px; }
+            .body-copy { margin: 12px auto; font-size: 17px; line-height: 1.5; }
+            .grade { margin: 4px auto 10px; padding: 6px 22px; }
+            .signatures { margin-top: 12px; }
+            .qr img { width: 68px; height: 68px; }
+            .digital-signature { margin-top: 8px; }
         }
         @media (max-width: 700px) {
             body { padding: 10px; }
