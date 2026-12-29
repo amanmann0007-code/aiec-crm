@@ -1,20 +1,21 @@
-<?php declare(strict_types=1);
+<?php
 
 /**
  * This file is part of the Nette Framework (https://nette.org)
  * Copyright (c) 2004 David Grudl (https://davidgrudl.com)
  */
 
+declare(strict_types=1);
+
 namespace Nette\Utils;
 
 use Nette;
-use function count, is_array, is_scalar, sprintf;
 
 
 /**
- * Array-like object with property access.
+ * Provides objects to work as array.
  * @template T
- * @implements \IteratorAggregate<array-key, T>
+ * @implements \RecursiveArrayIterator<array-key, T>
  * @implements \ArrayAccess<array-key, T>
  */
 class ArrayHash extends \stdClass implements \ArrayAccess, \Countable, \IteratorAggregate
@@ -22,13 +23,14 @@ class ArrayHash extends \stdClass implements \ArrayAccess, \Countable, \Iterator
 	/**
 	 * Transforms array to ArrayHash.
 	 * @param  array<T>  $array
+	 * @return static
 	 */
-	public static function from(array $array, bool $recursive = true): static
+	public static function from(array $array, bool $recursive = true)
 	{
 		$obj = new static;
 		foreach ($array as $key => $value) {
 			$obj->$key = $recursive && is_array($value)
-				? static::from($value)
+				? static::from($value, true)
 				: $value;
 		}
 
@@ -37,17 +39,18 @@ class ArrayHash extends \stdClass implements \ArrayAccess, \Countable, \Iterator
 
 
 	/**
-	 * @return \Iterator<array-key, T>
+	 * Returns an iterator over all items.
+	 * @return \RecursiveArrayIterator<array-key, T>
 	 */
-	public function &getIterator(): \Iterator
+	public function getIterator(): \RecursiveArrayIterator
 	{
-		foreach ((array) $this as $key => $foo) {
-			yield $key => $this->$key;
-		}
+		return new \RecursiveArrayIterator((array) $this);
 	}
 
 
-	/** @return int<0, max> */
+	/**
+	 * Returns items count.
+	 */
 	public function count(): int
 	{
 		return count((array) $this);
@@ -55,14 +58,14 @@ class ArrayHash extends \stdClass implements \ArrayAccess, \Countable, \Iterator
 
 
 	/**
-	 * Replaces or appends an item.
+	 * Replaces or appends a item.
 	 * @param  array-key  $key
 	 * @param  T  $value
 	 */
 	public function offsetSet($key, $value): void
 	{
 		if (!is_scalar($key)) { // prevents null
-			throw new Nette\InvalidArgumentException(sprintf('Key must be either a string or an integer, %s given.', get_debug_type($key)));
+			throw new Nette\InvalidArgumentException(sprintf('Key must be either a string or an integer, %s given.', gettype($key)));
 		}
 
 		$this->$key = $value;
@@ -70,18 +73,19 @@ class ArrayHash extends \stdClass implements \ArrayAccess, \Countable, \Iterator
 
 
 	/**
-	 * Returns an item.
+	 * Returns a item.
 	 * @param  array-key  $key
 	 * @return T
 	 */
-	public function offsetGet($key): mixed
+	#[\ReturnTypeWillChange]
+	public function offsetGet($key)
 	{
 		return $this->$key;
 	}
 
 
 	/**
-	 * Determines whether an item exists.
+	 * Determines whether a item exists.
 	 * @param  array-key  $key
 	 */
 	public function offsetExists($key): bool

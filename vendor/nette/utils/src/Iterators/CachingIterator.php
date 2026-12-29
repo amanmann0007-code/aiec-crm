@@ -1,9 +1,11 @@
-<?php declare(strict_types=1);
+<?php
 
 /**
  * This file is part of the Nette Framework (https://nette.org)
  * Copyright (c) 2004 David Grudl (https://davidgrudl.com)
  */
+
+declare(strict_types=1);
 
 namespace Nette\Iterators;
 
@@ -11,34 +13,45 @@ use Nette;
 
 
 /**
- * Enhanced caching iterator with first/last/counter tracking.
- * @template TKey
- * @template TValue
- * @extends \CachingIterator<TKey, TValue, \Iterator<TKey, TValue>>
+ * Smarter caching iterator.
+ *
  * @property-read bool $first
  * @property-read bool $last
  * @property-read bool $empty
  * @property-read bool $odd
  * @property-read bool $even
- * @property-read int<0,max> $counter
- * @property-read TKey $nextKey
- * @property-read TValue $nextValue
+ * @property-read int $counter
+ * @property-read mixed $nextKey
+ * @property-read mixed $nextValue
  */
 class CachingIterator extends \CachingIterator implements \Countable
 {
 	use Nette\SmartObject;
 
-	/** @var int<0, max> */
-	private int $counter = 0;
+	/** @var int */
+	private $counter = 0;
 
 
-	/** @param  iterable<TKey, TValue>|\stdClass  $iterable */
-	public function __construct(iterable|\stdClass $iterable)
+	public function __construct($iterator)
 	{
-		$iterable = $iterable instanceof \stdClass
-			? new \ArrayIterator((array) $iterable)
-			: Nette\Utils\Iterables::toIterator($iterable);
-		parent::__construct($iterable, 0);
+		if (is_array($iterator) || $iterator instanceof \stdClass) {
+			$iterator = new \ArrayIterator($iterator);
+
+		} elseif ($iterator instanceof \IteratorAggregate) {
+			do {
+				$iterator = $iterator->getIterator();
+			} while ($iterator instanceof \IteratorAggregate);
+
+			assert($iterator instanceof \Iterator);
+
+		} elseif ($iterator instanceof \Iterator) {
+		} elseif ($iterator instanceof \Traversable) {
+			$iterator = new \IteratorIterator($iterator);
+		} else {
+			throw new Nette\InvalidArgumentException(sprintf('Invalid argument passed to %s; array or Traversable expected, %s given.', self::class, is_object($iterator) ? get_class($iterator) : gettype($iterator)));
+		}
+
+		parent::__construct($iterator, 0);
 	}
 
 
@@ -60,31 +73,45 @@ class CachingIterator extends \CachingIterator implements \Countable
 	}
 
 
+	/**
+	 * Is the iterator empty?
+	 */
 	public function isEmpty(): bool
 	{
 		return $this->counter === 0;
 	}
 
 
+	/**
+	 * Is the counter odd?
+	 */
 	public function isOdd(): bool
 	{
 		return $this->counter % 2 === 1;
 	}
 
 
+	/**
+	 * Is the counter even?
+	 */
 	public function isEven(): bool
 	{
 		return $this->counter % 2 === 0;
 	}
 
 
-	/** @return int<0, max> */
+	/**
+	 * Returns the counter.
+	 */
 	public function getCounter(): int
 	{
 		return $this->counter;
 	}
 
 
+	/**
+	 * Returns the count of elements.
+	 */
 	public function count(): int
 	{
 		$inner = $this->getInnerIterator();
@@ -119,15 +146,21 @@ class CachingIterator extends \CachingIterator implements \Countable
 	}
 
 
-	/** @return TKey */
-	public function getNextKey(): mixed
+	/**
+	 * Returns the next key.
+	 * @return mixed
+	 */
+	public function getNextKey()
 	{
 		return $this->getInnerIterator()->key();
 	}
 
 
-	/** @return TValue */
-	public function getNextValue(): mixed
+	/**
+	 * Returns the next element.
+	 * @return mixed
+	 */
+	public function getNextValue()
 	{
 		return $this->getInnerIterator()->current();
 	}

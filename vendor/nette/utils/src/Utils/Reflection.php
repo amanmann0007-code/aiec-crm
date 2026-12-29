@@ -1,14 +1,15 @@
-<?php declare(strict_types=1);
+<?php
 
 /**
  * This file is part of the Nette Framework (https://nette.org)
  * Copyright (c) 2004 David Grudl (https://davidgrudl.com)
  */
 
+declare(strict_types=1);
+
 namespace Nette\Utils;
 
 use Nette;
-use function ord;
 
 
 /**
@@ -18,14 +19,18 @@ final class Reflection
 {
 	use Nette\StaticClass;
 
-	/** @deprecated use Nette\Utils\Validators::isBuiltinType() */
+	/**
+	 * Determines if type is PHP built-in type. Otherwise, it is the class name.
+	 */
 	public static function isBuiltinType(string $type): bool
 	{
 		return Validators::isBuiltinType($type);
 	}
 
 
-	#[\Deprecated('use Nette\Utils\Validators::isClassKeyword()', since: '4.0')]
+	/**
+	 * Determines if type is special class name self/parent/static.
+	 */
 	public static function isClassKeyword(string $name): bool
 	{
 		return Validators::isClassKeyword($name);
@@ -33,13 +38,101 @@ final class Reflection
 
 
 	/**
-	 * Returns the default value of a parameter. Resolves constants and class constants used as default values.
-	 * @throws \ReflectionException if the constant cannot be resolved
+	 * Returns the type of return value of given function or method and normalizes `self`, `static`, and `parent` to actual class names.
+	 * If the function does not have a return type, it returns null.
+	 * If the function has union or intersection type, it throws Nette\InvalidStateException.
+	 * @deprecated use Nette\Utils\Type::fromReflection()
 	 */
-	public static function getParameterDefaultValue(\ReflectionParameter $param): mixed
+	public static function getReturnType(\ReflectionFunctionAbstract $func): ?string
+	{
+		$type = $func->getReturnType() ?? (PHP_VERSION_ID >= 80100 && $func instanceof \ReflectionMethod ? $func->getTentativeReturnType() : null);
+		return self::getType($func, $type);
+	}
+
+
+	/**
+	 * @deprecated
+	 */
+	public static function getReturnTypes(\ReflectionFunctionAbstract $func): array
+	{
+		$type = Type::fromReflection($func);
+		return $type ? $type->getNames() : [];
+	}
+
+
+	/**
+	 * Returns the type of given parameter and normalizes `self` and `parent` to the actual class names.
+	 * If the parameter does not have a type, it returns null.
+	 * If the parameter has union or intersection type, it throws Nette\InvalidStateException.
+	 * @deprecated use Nette\Utils\Type::fromReflection()
+	 */
+	public static function getParameterType(\ReflectionParameter $param): ?string
+	{
+		return self::getType($param, $param->getType());
+	}
+
+
+	/**
+	 * @deprecated
+	 */
+	public static function getParameterTypes(\ReflectionParameter $param): array
+	{
+		$type = Type::fromReflection($param);
+		return $type ? $type->getNames() : [];
+	}
+
+
+	/**
+	 * Returns the type of given property and normalizes `self` and `parent` to the actual class names.
+	 * If the property does not have a type, it returns null.
+	 * If the property has union or intersection type, it throws Nette\InvalidStateException.
+	 * @deprecated use Nette\Utils\Type::fromReflection()
+	 */
+	public static function getPropertyType(\ReflectionProperty $prop): ?string
+	{
+		return self::getType($prop, PHP_VERSION_ID >= 70400 ? $prop->getType() : null);
+	}
+
+
+	/**
+	 * @deprecated
+	 */
+	public static function getPropertyTypes(\ReflectionProperty $prop): array
+	{
+		$type = Type::fromReflection($prop);
+		return $type ? $type->getNames() : [];
+	}
+
+
+	/**
+	 * @param  \ReflectionFunction|\ReflectionMethod|\ReflectionParameter|\ReflectionProperty  $reflection
+	 */
+	private static function getType($reflection, ?\ReflectionType $type): ?string
+	{
+		if ($type === null) {
+			return null;
+
+		} elseif ($type instanceof \ReflectionNamedType) {
+			return Type::resolve($type->getName(), $reflection);
+
+		} elseif ($type instanceof \ReflectionUnionType || $type instanceof \ReflectionIntersectionType) {
+			throw new Nette\InvalidStateException('The ' . self::toString($reflection) . ' is not expected to have a union or intersection type.');
+
+		} else {
+			throw new Nette\InvalidStateException('Unexpected type of ' . self::toString($reflection));
+		}
+	}
+
+
+	/**
+	 * Returns the default value of parameter. If it is a constant, it returns its value.
+	 * @return mixed
+	 * @throws \ReflectionException  If the parameter does not have a default value or the constant cannot be resolved
+	 */
+	public static function getParameterDefaultValue(\ReflectionParameter $param)
 	{
 		if ($param->isDefaultValueConstant()) {
-			$const = $orig = $param->getDefaultValueConstantName() ?? throw new Nette\ShouldNotHappenException;
+			$const = $orig = $param->getDefaultValueConstantName();
 			$pair = explode('::', $const);
 			if (isset($pair[1])) {
 				$pair[0] = Type::resolve($pair[0], $param);
@@ -69,7 +162,6 @@ final class Reflection
 
 	/**
 	 * Returns a reflection of a class or trait that contains a declaration of given property. Property can also be declared in the trait.
-	 * @return \ReflectionClass<object>
 	 */
 	public static function getPropertyDeclaringClass(\ReflectionProperty $prop): \ReflectionClass
 	{
@@ -103,7 +195,7 @@ final class Reflection
 
 		$hash = [$method->getFileName(), $method->getStartLine(), $method->getEndLine()];
 		if (($alias = $decl->getTraitAliases()[$method->name] ?? null)
-			&& ($m = new \ReflectionMethod(...explode('::', $alias, 2)))
+			&& ($m = new \ReflectionMethod($alias))
 			&& $hash === [$m->getFileName(), $m->getStartLine(), $m->getEndLine()]
 		) {
 			return self::getMethodDeclaringMethod($m);
@@ -128,13 +220,10 @@ final class Reflection
 	public static function areCommentsAvailable(): bool
 	{
 		static $res;
-		return $res ?? $res = (bool) (new \ReflectionMethod(self::class, __FUNCTION__))->getDocComment();
+		return $res ?? $res = (bool) (new \ReflectionMethod(__METHOD__))->getDocComment();
 	}
 
 
-	/**
-	 * Returns a human-readable string representation of a reflection object.
-	 */
 	public static function toString(\Reflector $ref): string
 	{
 		if ($ref instanceof \ReflectionClass) {
@@ -142,7 +231,7 @@ final class Reflection
 		} elseif ($ref instanceof \ReflectionMethod) {
 			return $ref->getDeclaringClass()->name . '::' . $ref->name . '()';
 		} elseif ($ref instanceof \ReflectionFunction) {
-			return $ref->isAnonymous() ? '{closure}()' : $ref->name . '()';
+			return $ref->name . '()';
 		} elseif ($ref instanceof \ReflectionProperty) {
 			return self::getPropertyDeclaringClass($ref)->name . '::$' . $ref->name;
 		} elseif ($ref instanceof \ReflectionParameter) {
@@ -156,7 +245,6 @@ final class Reflection
 	/**
 	 * Expands the name of the class to full name in the given context of given class.
 	 * Thus, it returns how the PHP parser would understand $name if it were written in the body of the class $context.
-	 * @param  \ReflectionClass<object>  $context
 	 * @throws Nette\InvalidArgumentException
 	 */
 	public static function expandClassName(string $name, \ReflectionClass $context): string
@@ -195,11 +283,7 @@ final class Reflection
 	}
 
 
-	/**
-	 * Returns the use statements from the file where the class is defined.
-	 * @param  \ReflectionClass<object>  $class
-	 * @return array<string, class-string>  Map of alias to fully qualified class name
-	 */
+	/** @return array<string, class-string> of [alias => class] */
 	public static function getUseStatements(\ReflectionClass $class): array
 	{
 		if ($class->isAnonymous()) {
@@ -211,7 +295,7 @@ final class Reflection
 			if ($class->isInternal()) {
 				$cache[$name] = [];
 			} else {
-				$code = (string) file_get_contents((string) $class->getFileName());
+				$code = file_get_contents($class->getFileName());
 				$cache = self::parseUseStatements($code, $name) + $cache;
 			}
 		}
@@ -222,14 +306,13 @@ final class Reflection
 
 	/**
 	 * Parses PHP code to [class => [alias => class, ...]]
-	 * @return array<string, array<string, string>>
 	 */
 	private static function parseUseStatements(string $code, ?string $forClass = null): array
 	{
 		try {
-			$tokens = \PhpToken::tokenize($code, TOKEN_PARSE);
+			$tokens = token_get_all($code, TOKEN_PARSE);
 		} catch (\ParseError $e) {
-			trigger_error($e->getMessage());
+			trigger_error($e->getMessage(), E_USER_NOTICE);
 			$tokens = [];
 		}
 
@@ -237,11 +320,13 @@ final class Reflection
 		$classLevel = $level = 0;
 		$res = $uses = [];
 
-		$nameTokens = [T_STRING, T_NS_SEPARATOR, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED];
+		$nameTokens = PHP_VERSION_ID < 80000
+			? [T_STRING, T_NS_SEPARATOR]
+			: [T_STRING, T_NS_SEPARATOR, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED];
 
 		while ($token = current($tokens)) {
 			next($tokens);
-			switch ($token->id) {
+			switch (is_array($token) ? $token[0] : $token) {
 				case T_NAMESPACE:
 					$namespace = ltrim(self::fetch($tokens, $nameTokens) . '\\', '\\');
 					$uses = [];
@@ -250,7 +335,9 @@ final class Reflection
 				case T_CLASS:
 				case T_INTERFACE:
 				case T_TRAIT:
-				case T_ENUM:
+				case PHP_VERSION_ID < 80100
+					? T_CLASS
+					: T_ENUM:
 					if ($name = self::fetch($tokens, T_STRING)) {
 						$class = $namespace . $name;
 						$classLevel = $level + 1;
@@ -267,8 +354,8 @@ final class Reflection
 						$name = ltrim($name, '\\');
 						if (self::fetch($tokens, '{')) {
 							while ($suffix = self::fetch($tokens, $nameTokens)) {
-								if (self::fetch($tokens, T_AS) && ($alias = self::fetch($tokens, T_STRING))) {
-									$uses[$alias] = $name . $suffix;
+								if (self::fetch($tokens, T_AS)) {
+									$uses[self::fetch($tokens, T_STRING)] = $name . $suffix;
 								} else {
 									$tmp = explode('\\', $suffix);
 									$uses[end($tmp)] = $name . $suffix;
@@ -278,8 +365,8 @@ final class Reflection
 									break;
 								}
 							}
-						} elseif (self::fetch($tokens, T_AS) && ($alias = self::fetch($tokens, T_STRING))) {
-							$uses[$alias] = $name;
+						} elseif (self::fetch($tokens, T_AS)) {
+							$uses[self::fetch($tokens, T_STRING)] = $name;
 
 						} else {
 							$tmp = explode('\\', $name);
@@ -295,11 +382,11 @@ final class Reflection
 
 				case T_CURLY_OPEN:
 				case T_DOLLAR_OPEN_CURLY_BRACES:
-				case ord('{'):
+				case '{':
 					$level++;
 					break;
 
-				case ord('}'):
+				case '}':
 					if ($level === $classLevel) {
 						$class = $classLevel = 0;
 					}
@@ -312,17 +399,14 @@ final class Reflection
 	}
 
 
-	/**
-	 * @param  \PhpToken[]  $tokens
-	 * @param  string|int|int[]  $take
-	 */
-	private static function fetch(array &$tokens, string|int|array $take): ?string
+	private static function fetch(array &$tokens, $take): ?string
 	{
 		$res = null;
 		while ($token = current($tokens)) {
-			if ($token->is($take)) {
-				$res .= $token->text;
-			} elseif (!$token->is([T_DOC_COMMENT, T_WHITESPACE, T_COMMENT])) {
+			[$token, $s] = is_array($token) ? $token : [$token, $token];
+			if (in_array($token, (array) $take, true)) {
+				$res .= $s;
+			} elseif (!in_array($token, [T_DOC_COMMENT, T_WHITESPACE, T_COMMENT], true)) {
 				break;
 			}
 

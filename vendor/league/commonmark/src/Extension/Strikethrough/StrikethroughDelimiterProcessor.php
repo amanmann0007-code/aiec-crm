@@ -15,9 +15,10 @@ namespace League\CommonMark\Extension\Strikethrough;
 
 use League\CommonMark\Delimiter\DelimiterInterface;
 use League\CommonMark\Delimiter\Processor\CacheableDelimiterProcessorInterface;
+use League\CommonMark\Delimiter\Processor\TransparentDelimiterProcessorInterface;
 use League\CommonMark\Node\Inline\AbstractStringContainer;
 
-final class StrikethroughDelimiterProcessor implements CacheableDelimiterProcessorInterface
+final class StrikethroughDelimiterProcessor implements CacheableDelimiterProcessorInterface, TransparentDelimiterProcessorInterface
 {
     public function getOpeningCharacter(): string
     {
@@ -64,6 +65,10 @@ final class StrikethroughDelimiterProcessor implements CacheableDelimiterProcess
 
     public function getCacheKey(DelimiterInterface $closer): string
     {
-        return '~' . $closer->getLength();
+        // getDelimiterUse() returns 0 for every possible opener once the closer exceeds 2
+        // characters, so all longer closers behave identically and can share a bucket.
+        // Clamping keeps the key space bounded, which is what makes the delimiter stack's
+        // lower-bound cache amortize.
+        return '~' . \min($closer->getLength(), 3);
     }
 }

@@ -1,9 +1,11 @@
-<?php declare(strict_types=1);
+<?php
 
 /**
  * This file is part of the Nette Framework (https://nette.org)
  * Copyright (c) 2004 David Grudl (https://davidgrudl.com)
  */
+
+declare(strict_types=1);
 
 namespace Nette\Utils;
 
@@ -12,55 +14,71 @@ use Nette;
 
 /**
  * Paginating math.
+ *
  * @property   int $page
  * @property-read int $firstPage
- * @property-read ?int $lastPage
+ * @property-read int|null $lastPage
  * @property-read int<0,max> $firstItemOnPage
  * @property-read int<0,max> $lastItemOnPage
  * @property   int $base
  * @property-read bool $first
  * @property-read bool $last
- * @property-read ?int<0,max> $pageCount
+ * @property-read int<0,max>|null $pageCount
  * @property   positive-int $itemsPerPage
- * @property   ?int<0,max> $itemCount
+ * @property   int<0,max>|null $itemCount
  * @property-read int<0,max> $offset
- * @property-read ?int<0,max> $countdownOffset
+ * @property-read int<0,max>|null $countdownOffset
  * @property-read int<0,max> $length
  */
 class Paginator
 {
 	use Nette\SmartObject;
 
-	private int $base = 1;
+	/** @var int */
+	private $base = 1;
 
-	/** @var positive-int */
-	private int $itemsPerPage = 1;
+	/** @var int */
+	private $itemsPerPage = 1;
 
-	private int $page = 1;
+	/** @var int */
+	private $page = 1;
 
-	/** @var ?int<0, max> */
-	private ?int $itemCount = null;
+	/** @var int|null */
+	private $itemCount;
 
 
-	public function setPage(int $page): static
+	/**
+	 * Sets current page number.
+	 * @return static
+	 */
+	public function setPage(int $page)
 	{
 		$this->page = $page;
 		return $this;
 	}
 
 
+	/**
+	 * Returns current page number.
+	 */
 	public function getPage(): int
 	{
 		return $this->base + $this->getPageIndex();
 	}
 
 
+	/**
+	 * Returns first page number.
+	 */
 	public function getFirstPage(): int
 	{
 		return $this->base;
 	}
 
 
+	/**
+	 * Returns last page number.
+	 */
 	public function getLastPage(): ?int
 	{
 		return $this->itemCount === null
@@ -70,7 +88,7 @@ class Paginator
 
 
 	/**
-	 * Returns the 1-based index of the first item on the current page, or 0 if the page is empty.
+	 * Returns the sequence number of the first element on the page
 	 * @return int<0, max>
 	 */
 	public function getFirstItemOnPage(): int
@@ -82,7 +100,7 @@ class Paginator
 
 
 	/**
-	 * Returns the 1-based index of the last item on the current page.
+	 * Returns the sequence number of the last element on the page
 	 * @return int<0, max>
 	 */
 	public function getLastItemOnPage(): int
@@ -91,13 +109,20 @@ class Paginator
 	}
 
 
-	public function setBase(int $base): static
+	/**
+	 * Sets first page (base) number.
+	 * @return static
+	 */
+	public function setBase(int $base)
 	{
 		$this->base = $base;
 		return $this;
 	}
 
 
+	/**
+	 * Returns first page (base) number.
+	 */
 	public function getBase(): int
 	{
 		return $this->base;
@@ -117,12 +142,18 @@ class Paginator
 	}
 
 
+	/**
+	 * Is the current page the first one?
+	 */
 	public function isFirst(): bool
 	{
 		return $this->getPageIndex() === 0;
 	}
 
 
+	/**
+	 * Is the current page the last one?
+	 */
 	public function isLast(): bool
 	{
 		return $this->itemCount === null
@@ -132,17 +163,22 @@ class Paginator
 
 
 	/**
-	 * @return ?int<0, max>
+	 * Returns the total number of pages.
+	 * @return int<0, max>|null
 	 */
 	public function getPageCount(): ?int
 	{
 		return $this->itemCount === null
 			? null
-			: max(0, (int) ceil($this->itemCount / $this->itemsPerPage));
+			: (int) ceil($this->itemCount / $this->itemsPerPage);
 	}
 
 
-	public function setItemsPerPage(int $itemsPerPage): static
+	/**
+	 * Sets the number of items to display on a single page.
+	 * @return static
+	 */
+	public function setItemsPerPage(int $itemsPerPage)
 	{
 		$this->itemsPerPage = max(1, $itemsPerPage);
 		return $this;
@@ -150,6 +186,7 @@ class Paginator
 
 
 	/**
+	 * Returns the number of items to display on a single page.
 	 * @return positive-int
 	 */
 	public function getItemsPerPage(): int
@@ -158,7 +195,11 @@ class Paginator
 	}
 
 
-	public function setItemCount(?int $itemCount = null): static
+	/**
+	 * Sets the total number of items.
+	 * @return static
+	 */
+	public function setItemCount(?int $itemCount = null)
 	{
 		$this->itemCount = $itemCount === null ? null : max(0, $itemCount);
 		return $this;
@@ -166,7 +207,8 @@ class Paginator
 
 
 	/**
-	 * @return ?int<0, max>
+	 * Returns the total number of items.
+	 * @return int<0, max>|null
 	 */
 	public function getItemCount(): ?int
 	{
@@ -186,7 +228,7 @@ class Paginator
 
 	/**
 	 * Returns the absolute index of the first item on current page in countdown paging.
-	 * @return ?int<0, max>
+	 * @return int<0, max>|null
 	 */
 	public function getCountdownOffset(): ?int
 	{
@@ -204,6 +246,6 @@ class Paginator
 	{
 		return $this->itemCount === null
 			? $this->itemsPerPage
-			: max(0, min($this->itemsPerPage, $this->itemCount - $this->getPageIndex() * $this->itemsPerPage));
+			: min($this->itemsPerPage, $this->itemCount - $this->getPageIndex() * $this->itemsPerPage);
 	}
 }
