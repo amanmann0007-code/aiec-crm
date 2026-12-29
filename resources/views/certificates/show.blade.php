@@ -12,8 +12,8 @@
         .toolbar a, .toolbar button { padding: 10px 16px; border: 1px solid #1d4d88; border-radius: 5px; background: #fff; color: #1d4d88; text-decoration: none; cursor: pointer; font-size: 14px; }
         .certificate { position: relative; max-width: 1120px; min-height: 740px; margin: auto; padding: 40px 95px 40px; overflow: hidden; background: #fff; box-shadow: 0 12px 36px rgba(15, 23, 42, .14); text-align: center; }
         .certificate:before, .certificate:after { position:absolute; top:0; bottom:0; width:9%; content:''; pointer-events:none; }
-        .certificate:before { left:0; background:#173a66; clip-path:polygon(0 0, 100% 0, 24% 100%, 0 100%); }
-        .certificate:after { right:0; background:#173a66; clip-path:polygon(76% 0, 100% 0, 100% 100%, 0 100%); }
+        .certificate:before { left:0; background:linear-gradient(105deg,#173a66 0%,#173a66 42%,#345174 56%,#897744 72%,#d7b663 83%,#fff0af 91%,#b99545 100%); clip-path:polygon(0 0, 100% 0, 24% 100%, 0 100%); }
+        .certificate:after { right:0; background:linear-gradient(255deg,#173a66 0%,#173a66 42%,#345174 56%,#897744 72%,#d7b663 83%,#fff0af 91%,#b99545 100%); clip-path:polygon(76% 0, 100% 0, 100% 100%, 0 100%); }
         .certificate .accent { position:absolute; top:0; bottom:0; width:9%; background:#b99545; pointer-events:none; }
         .accent.left { left:1.8%; clip-path:polygon(86% 0, 100% 0, 38% 100%, 24% 100%); }
         .accent.right { right:1.8%; clip-path:polygon(0 0, 14% 0, 76% 100%, 62% 100%); }
