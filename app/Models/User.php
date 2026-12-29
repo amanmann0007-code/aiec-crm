@@ -27,6 +27,11 @@ class User extends Authenticatable
         'password',
         'role',
         'status',
+        'salary',
+        'working_hours',
+        'employment_type',
+        'date_of_joining',
+        'date_of_leaving',
     ];
 
     /**
@@ -46,7 +51,20 @@ class User extends Authenticatable
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'salary' => 'decimal:2',
+        'date_of_joining' => 'date',
+        'date_of_leaving' => 'date',
     ];
+
+    public function documents()
+    {
+        return $this->hasMany(UserDocument::class);
+    }
+
+    public function letters()
+    {
+        return $this->hasMany(UserLetter::class);
+    }
 
     public function assignedCustomers()
     {

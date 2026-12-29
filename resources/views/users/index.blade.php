@@ -94,7 +94,8 @@
                                 <td><span class="badge bg-secondary">{{ $user->role }}</span></td>
                                 <td>{{ $user->role === 'agent' ? ($user->agent_branch ?: '--') : '--' }}</td>
                                 <td><span class="badge {{ $user->status === 'active' ? 'bg-success' : 'bg-danger' }}">{{ $user->status }}</span></td>
-                                <td class="text-end">
+                                <td class="text-end text-nowrap">
+                                    <a href="{{ route('users.file', $user) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary me-1">Open File</a>
                                     <a href="{{ route('users.edit', $user) }}" class="btn btn-sm btn-outline-primary">Manage</a>
                                 </td>
                             </tr>

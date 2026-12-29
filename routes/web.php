@@ -14,6 +14,7 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\StudentAuthController;
 use App\Http\Controllers\StudentPortalController;
 use App\Http\Controllers\UserAdminController;
+use App\Http\Controllers\UserFileController;
 use App\Http\Controllers\UserMentionController;
 use App\Http\Controllers\WebCustomerFeeController;
 use App\Http\Controllers\WebCustomerEntryController;
@@ -62,6 +63,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/users/{user}/edit', [UserAdminController::class, 'edit'])->name('users.edit')->middleware('role:admin,director');
     Route::put('/users/{user}', [UserAdminController::class, 'update'])->name('users.update')->middleware('role:admin,director');
     Route::put('/users/{user}/password', [UserAdminController::class, 'updatePassword'])->name('users.password')->middleware('role:admin,director');
+    Route::middleware('role:admin,director')->group(function () {
+        Route::get('/users/{user}/file', [UserFileController::class, 'show'])->name('users.file');
+        Route::put('/users/{user}/employment', [UserFileController::class, 'updateEmployment'])->name('users.employment.update');
+        Route::post('/users/{user}/documents', [UserFileController::class, 'uploadDocuments'])->name('users.documents.store');
+        Route::get('/user-documents/{document}', [UserFileController::class, 'showDocument'])->name('user-documents.show');
+        Route::delete('/user-documents/{document}', [UserFileController::class, 'destroyDocument'])->name('user-documents.destroy');
+        Route::post('/users/{user}/offer-letter', [UserFileController::class, 'generateOfferLetter'])->name('users.offer-letter.generate');
+        Route::post('/users/{user}/experience-certificate', [UserFileController::class, 'generateExperienceCertificate'])->name('users.experience-certificate.generate');
+        Route::get('/user-letters/{letter}', [UserFileController::class, 'showLetter'])->name('user-letters.show');
+    });
     Route::get('/discount-codes', [DiscountCodeAdminController::class, 'index'])->name('discount-codes.index')->middleware('role:admin');
     Route::post('/discount-codes', [DiscountCodeAdminController::class, 'store'])->name('discount-codes.store')->middleware('role:admin');
     Route::delete('/discount-codes/{discountCode}', [DiscountCodeAdminController::class, 'destroy'])->name('discount-codes.destroy')->middleware('role:admin');
