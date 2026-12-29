@@ -212,7 +212,7 @@ class UserLetterPdfGenerator
         $pdf->Cell(70, 6, 'For ' . $this->ascii(config('company.name', 'Maan Multi Skill Education Institute')), 0, 1, 'L');
 
         $pdf->SetDrawColor(71, 85, 105);
-        $pdf->Line(118, 249, 188, 249);
+        $pdf->Line(118, 253, 188, 253);
 
         $pdf->SetFont('Arial', '', 9.5);
         $pdf->SetXY(118, 255);
