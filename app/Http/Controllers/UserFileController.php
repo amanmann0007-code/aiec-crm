@@ -10,6 +10,7 @@ use App\Services\UserLetterPdfGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -151,7 +152,12 @@ class UserFileController extends Controller
         }
 
         $issuedAt = now();
-        $letter = $this->issueLetter($user, 'offer_letter', 'MMSEI-OFF', $issuedAt);
+
+        try {
+            $letter = $this->issueLetter($user, 'offer_letter', 'MMSEI-OFF', $issuedAt);
+        } catch (Throwable $e) {
+            return $this->letterGenerationFailed($user, 'offer letter', $e);
+        }
 
         ActivityLogger::log(
             Auth::id(),
@@ -183,7 +189,12 @@ class UserFileController extends Controller
         }
 
         $issuedAt = now();
-        $letter = $this->issueLetter($user, 'experience_certificate', 'MMSEI-EXP', $issuedAt);
+
+        try {
+            $letter = $this->issueLetter($user, 'experience_certificate', 'MMSEI-EXP', $issuedAt);
+        } catch (Throwable $e) {
+            return $this->letterGenerationFailed($user, 'experience certificate', $e);
+        }
 
         ActivityLogger::log(
             Auth::id(),
@@ -239,6 +250,16 @@ class UserFileController extends Controller
         });
 
         return $generated;
+    }
+
+    private function letterGenerationFailed(User $user, string $label, Throwable $exception)
+    {
+        Log::error('Failed to generate ' . $label . ' PDF for user ' . $user->id . ': ' . $exception->getMessage(), [
+            'exception' => $exception,
+        ]);
+
+        return redirect()->route('users.file', $user)
+            ->withErrors(['letter' => 'Could not generate the ' . $label . ' PDF. Please try again or check the server log.']);
     }
 
     private function ensureDirectorCanManage(User $user): void

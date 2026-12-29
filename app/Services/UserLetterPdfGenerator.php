@@ -25,7 +25,7 @@ class UserLetterPdfGenerator
         $pdf = new Fpdi();
         $pdf->SetTitle($letter->typeLabel() . ' - ' . $letter->reference_number);
         $pdf->SetAuthor(config('company.name', 'Maan Multi Skill Education Institute'));
-        $pdf->SetCreator(config('company.crm_name', 'MMSEI CRM'));
+        $pdf->SetCreator(config('company.crm_name', 'Maan MSEI'));
         $pdf->setSourceFile($letterheadPath);
         $pdf->setPageFormat('A4', 'P');
 

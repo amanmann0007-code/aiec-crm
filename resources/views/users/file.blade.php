@@ -21,6 +21,10 @@
     ];
 @endphp
 
+@if($errors->has('letter'))
+    <div class="alert alert-danger">{{ $errors->first('letter') }}</div>
+@endif
+
 <div class="row g-4">
     <div class="col-12">
         <div class="card shadow-sm">
